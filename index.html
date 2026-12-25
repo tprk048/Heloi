@@ -120,7 +120,7 @@
       font-family: "Cormorant Garamond", Georgia, serif;
       font-style: italic;
       font-weight: 400;
-      font-size: clamp(23px, 6.2vw, 31px);
+      font-size: clamp(24px, 6.4vw, 32px);
       line-height: 1.15;
       letter-spacing: 0.02em;
       color: #fff6fa;
@@ -131,7 +131,7 @@
       font-size: 9px;
       letter-spacing: 0.22em;
       text-transform: uppercase;
-      color: rgba(255, 224, 236, 0.65);
+      color: rgba(255, 224, 236, 0.66);
     }
 
     /* Minimalist Bottom Chrome */
@@ -156,11 +156,11 @@
       align-items: center;
       gap: 4px;
       min-height: 32px;
-      transition: opacity 0.4s ease;
+      transition: opacity 0.38s ease;
     }
 
-    .signature-block.dimmed {
-      opacity: 0.16;
+    .signature-block.hidden {
+      opacity: 0;
     }
 
     .bottom-message {
@@ -301,7 +301,7 @@
       border: 1px solid rgba(255, 236, 245, 0.55);
     }
 
-    /* Editorial Letter Modal (opens when tapping ribbon tag) */
+    /* Editorial Letter Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -468,7 +468,6 @@
         "Живые цветы однажды увянут,\nно этот букет я создал только для тебя —\nчтобы каждый его лепесток светился твоим именем.\n\nСпасибо за твою нежность и улыбку.\nНавсегда твой."
     };
 
-    // 7 tightly nested roses (matching the video's lush full dome)
     const ROSES_SPEC = [
       {
         x: 0.00, y: 0.34, z: 0.14, s: 0.43,
@@ -521,39 +520,38 @@
       }
     ];
 
-    // Authentic video color palettes (deep plum shadows -> glowing pink-white ruffled rims)
     const THEMES = {
       pink: {
-        s0: [0.22, 0.015, 0.105],
-        s1: [0.58, 0.065, 0.295],
-        s2: [0.89, 0.195, 0.490],
-        s3: [1.00, 0.480, 0.710],
-        s4: [1.00, 0.840, 0.920],
-        bgInner: [0.16, 0.020, 0.075],
+        s0: [0.16, 0.010, 0.075],
+        s1: [0.54, 0.055, 0.265],
+        s2: [0.88, 0.185, 0.470],
+        s3: [1.00, 0.470, 0.700],
+        s4: [1.00, 0.850, 0.930],
+        bgInner: [0.15, 0.018, 0.070],
         bgOuter: [0.022, 0.004, 0.012],
         bloomTint: [1.00, 0.68, 0.84],
         petal: ["#610b2e", "#a81d58", "#e84a8e"],
         heart: "#ff4785"
       },
       red: {
-        s0: [0.18, 0.008, 0.022],
-        s1: [0.54, 0.024, 0.068],
-        s2: [0.86, 0.085, 0.165],
-        s3: [1.00, 0.310, 0.360],
+        s0: [0.13, 0.006, 0.016],
+        s1: [0.50, 0.020, 0.058],
+        s2: [0.85, 0.080, 0.155],
+        s3: [1.00, 0.300, 0.350],
         s4: [1.00, 0.780, 0.800],
-        bgInner: [0.15, 0.012, 0.022],
+        bgInner: [0.14, 0.010, 0.020],
         bgOuter: [0.022, 0.003, 0.006],
         bloomTint: [1.00, 0.56, 0.62],
         petal: ["#540612", "#991024", "#e0314b"],
         heart: "#ff2a48"
       },
       white: {
-        s0: [0.24, 0.20, 0.23],
-        s1: [0.54, 0.48, 0.52],
-        s2: [0.80, 0.75, 0.78],
-        s3: [0.95, 0.91, 0.94],
+        s0: [0.20, 0.16, 0.19],
+        s1: [0.50, 0.44, 0.48],
+        s2: [0.78, 0.73, 0.76],
+        s3: [0.94, 0.90, 0.93],
         s4: [1.00, 0.99, 1.00],
-        bgInner: [0.10, 0.08, 0.095],
+        bgInner: [0.09, 0.075, 0.090],
         bgOuter: [0.016, 0.013, 0.017],
         bloomTint: [0.98, 0.92, 0.96],
         petal: ["#61555c", "#9c8d96", "#e6dbe2"],
@@ -745,9 +743,6 @@
     window.addEventListener("resize", resize);
     resize();
 
-    // =========================================================
-    // SHADER COMPILER HELPER
-    // =========================================================
     function makeProgram(vsSrc, fsSrc) {
       const compile = (type, src) => {
         const s = gl.createShader(type);
@@ -766,7 +761,140 @@
     }
 
     // =========================================================
-    // PROGRAM 1: 80,000+ CRISP MICRO-BEAD PARTICLE BOUQUET + 3D MORPH
+    // PROGRAM 1: SILKY VELVET UNDER-LAYER (SMOOTH CLOSE-UP BASE)
+    // =========================================================
+    const VELVET_VS = `
+      attribute vec3 aPos;
+      attribute vec3 aBudPos;
+      attribute vec3 aNorm;
+      attribute vec3 aBudNorm;
+      attribute vec2 aUV;
+      attribute vec4 aMeta; // x: delay, y: matType(0=rose, 1=bow), z: roseId, w: layerF
+
+      uniform mat4 uMV;
+      uniform mat4 uProj;
+      uniform mat3 uNormMat;
+      uniform float uTime;
+      uniform float uMorph;
+
+      varying vec3 vNormal;
+      varying vec3 vViewPos;
+      varying vec2 vUV;
+      varying vec4 vMeta;
+      varying float vReveal;
+
+      void main() {
+        float matType = aMeta.y;
+        float age = uTime - aMeta.x;
+        float dur = (matType < 0.5) ? 1.45 : 0.90;
+        float p = clamp(age / dur, 0.0, 1.0);
+        float ease = 1.0 - pow(1.0 - p, 3.0);
+
+        vec3 pos = mix(aBudPos, aPos, ease);
+        vec3 nrm = normalize(mix(aBudNorm, aNorm, ease));
+
+        // Gently dissolve velvet core into vapor as stardust swirls into "ИНЕССА"
+        float mDissolve = smoothstep(0.0, 0.42, uMorph);
+        pos += nrm * mDissolve * 0.025;
+        pos.y += sin(uTime * 1.35 + pos.x * 2.0) * 0.0038;
+
+        vec4 vp = uMV * vec4(pos, 1.0);
+        gl_Position = uProj * vp;
+        vViewPos = vp.xyz;
+        vNormal = normalize(uNormMat * nrm);
+        vUV = aUV;
+        vMeta = aMeta;
+        vReveal = smoothstep(0.0, 0.16, p) * (1.0 - mDissolve);
+      }
+    `;
+
+    const VELVET_FS = `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+        precision highp float;
+      #else
+        precision mediump float;
+      #endif
+
+      uniform float uSelectedRose;
+      uniform float uFocusMix;
+      uniform vec3 uS0;
+      uniform vec3 uS1;
+      uniform vec3 uS2;
+      uniform vec3 uS3;
+      uniform vec3 uS4;
+
+      varying vec3 vNormal;
+      varying vec3 vViewPos;
+      varying vec2 vUV;
+      varying vec4 vMeta;
+      varying float vReveal;
+
+      void main() {
+        if (vReveal <= 0.01) discard;
+
+        vec3 N = normalize(vNormal);
+        if (!gl_FrontFacing) N = -N;
+        vec3 V = normalize(-vViewPos);
+        float ndv = clamp(dot(N, V), 0.0, 1.0);
+        float fresnel = pow(1.0 - ndv, 2.3);
+
+        vec3 Lkey = normalize(vec3(-0.35, 0.72, 0.60));
+        vec3 Lrim = normalize(vec3(0.55, 0.45, -0.70));
+        float diff = clamp((dot(N, Lkey) + 0.28) / 1.28, 0.0, 1.0);
+        float backLight = clamp(dot(-N, Lrim) * 0.5 + 0.5, 0.0, 1.0);
+        float spec = pow(max(dot(N, normalize(Lkey + V)), 0.0), 22.0);
+
+        float matType = vMeta.y;
+        float roseId  = vMeta.z;
+        float f       = vMeta.w;
+
+        float isSel = (uSelectedRose >= -0.5)
+          ? (1.0 - step(0.4, abs(roseId - uSelectedRose)))
+          : 1.0;
+        float bgFade = uFocusMix * (1.0 - isSel);
+
+        vec3 col;
+        if (matType < 0.5) {
+          // Ultra-silky, veined velvet rose flesh underneath the fine stardust
+          float u = vUV.y;
+          float v = vUV.x;
+          float veins = sin((v - 0.5) * 32.0 + sin(u * 5.0)) * 0.5 + 0.5;
+          float heartGlow = (1.0 - smoothstep(0.0, 0.36, f)) * smoothstep(0.25, 0.95, u);
+          float tone = clamp(u * 0.85 + (1.0 - f) * 0.14, 0.0, 1.0);
+
+          col = mix(uS0, uS1, smoothstep(0.04, 0.38, tone));
+          col = mix(col, uS2, smoothstep(0.36, 0.74, tone));
+          col = mix(col, uS3, smoothstep(0.72, 0.97, tone));
+          col *= (0.94 + 0.09 * veins);
+
+          // Rich crevice occlusion keeps petal layers deeply sculpted up close
+          float ao = (0.22 + 0.78 * smoothstep(0.0, 0.72, u)) * (0.50 + 0.50 * f + heartGlow * 0.40);
+          col *= (0.26 + 0.68 * diff) * ao;
+
+          // Warm subsurface glow & silky velvet rim sheen
+          float thin = smoothstep(0.42, 1.0, u);
+          col += uS2 * (backLight * 0.32 + fresnel * 0.28) * thin * ao;
+          col += uS3 * heartGlow * 0.32;
+          col += uS4 * (smoothstep(0.86, 1.0, u) * 0.22 + fresnel * 0.16 + spec * 0.08);
+
+          // Slightly deeper than the stardust so sparkling dust shines cleanly over it
+          col *= mix(0.76, 0.92, uFocusMix * isSel);
+        } else {
+          // Soft silver-silk satin bow under-layer (no pebble look up close)
+          float sheen = 0.28 + 0.48 * diff + 0.36 * spec + 0.24 * fresnel;
+          col = vec3(0.76, 0.72, 0.75) * sheen;
+        }
+
+        if (bgFade > 0.001) {
+          col *= mix(1.0, 0.28, bgFade);
+        }
+
+        gl_FragColor = vec4(col, vReveal);
+      }
+    `;
+
+    // =========================================================
+    // PROGRAM 2: FINE DIAMOND STARDUST PARTICLES + 3D "ИНЕССА" MORPH
     // =========================================================
     const PARTICLE_VS = `
       attribute vec3 aPos;
@@ -774,7 +902,7 @@
       attribute vec3 aMorphPos;
       attribute vec3 aNormal;
       attribute vec3 aColor;
-      attribute vec4 aMeta;   // x: delay, y: sizeFactor, z: type(0=rose,1=leaf,2=gypso,3=bow,4=tulle), w: roseId
+      attribute vec4 aMeta;   // x: delay, y: basePx, z: type(0=rose,1=leaf,2=gypso,3=bow,4=tulle), w: roseId
       attribute float aSeed;
 
       uniform mat4 uMV;
@@ -802,7 +930,6 @@
         float pType = aMeta.z;
         float age = uTime - aMeta.x;
 
-        // During morph, bring all particles smoothly into existence
         if (age <= 0.0 && uMorph < 0.02) {
           gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
           gl_PointSize = 0.0;
@@ -815,10 +942,9 @@
         float openEase = 1.0 - pow(1.0 - rawP, 3.0);
         float bloomReveal = max(smoothstep(0.0, 0.14, rawP), uMorph);
 
-        // Bud -> Full Rose bloom position
         vec3 bPos = mix(aBudPos, aPos, max(openEase, uMorph));
 
-        // Staggered helical 3D swirl morph into "ИНЕССА" stardust
+        // Staggered 3D helical swirl morph into "ИНЕССА"
         float stagger = aSeed * 0.24;
         float mLocal = clamp((uMorph * 1.24) - stagger, 0.0, 1.0);
         float mEase = mLocal * mLocal * (3.0 - 2.0 * mLocal);
@@ -834,17 +960,13 @@
           pos.y += swirl * (aSeed - 0.5) * 0.28;
         }
 
-        // Organic breathing life
-        float waveAmp = mix(0.0038, 0.007, mEase);
+        float waveAmp = mix(0.0038, 0.0065, mEase);
         pos.y += sin(uTime * 1.35 + aSeed * 6.2831 + pos.x * 2.0) * waveAmp;
 
         vec4 viewPos = uMV * vec4(pos, 1.0);
         gl_Position = uProj * viewPos;
 
         float depthW = max(0.45, -viewPos.z);
-
-        // Exact perspective-locked micro-bead sizing:
-        // Keeps petals densely woven at BOTH far bouquet view and macro close-up!
         float pxPerUnit = (uViewportH * 1.374) / depthW;
 
         vec3 N = normalize(uRotMat * aNormal);
@@ -870,69 +992,70 @@
         float alpha = bloomReveal;
 
         if (pType < 0.5) {
-          // VIDEO-ACCURATE 5-STOP LUMINOUS VELVET ROSE SHADING
-          float u = aColor.x;      // 0 = deep petal base, 1 = ruffled upper lip
-          float f = aColor.y;      // 0 = inner spiral heart, 1 = outer whorl
-          float ruffle = aColor.z; // subtle organic edge modulation
+          float u = aColor.x;
+          float f = aColor.y;
+          float spark = 0.78 + 0.22 * sin(uTime * 2.8 + aSeed * 24.0);
 
-          // Deep shadow in petal crevices, glowing coral-pink heart, bright rim lip
           float heartGlow = (1.0 - smoothstep(0.0, 0.36, f)) * smoothstep(0.25, 0.95, u);
-          float tone = clamp(u * 0.86 + (1.0 - f) * 0.14 + ruffle * 0.05, 0.0, 1.0);
+          float tone = clamp(u * 0.86 + (1.0 - f) * 0.14, 0.0, 1.0);
 
-          col = mix(uS0, uS1, smoothstep(0.02, 0.32, tone));
-          col = mix(col, uS2, smoothstep(0.30, 0.62, tone));
-          col = mix(col, uS3, smoothstep(0.58, 0.86, tone));
+          col = mix(uS0, uS1, smoothstep(0.02, 0.30, tone));
+          col = mix(col, uS2, smoothstep(0.28, 0.60, tone));
+          col = mix(col, uS3, smoothstep(0.56, 0.85, tone));
           col = mix(col, uS4, smoothstep(0.84, 0.99, u));
 
-          // Crevice ambient occlusion keeps every petal layer razor-distinct
-          float ao = (0.28 + 0.72 * smoothstep(0.0, 0.68, u)) * (0.62 + 0.38 * f + heartGlow * 0.45);
-          col *= (0.34 + 0.66 * diff) * ao;
+          float ao = (0.30 + 0.70 * smoothstep(0.0, 0.68, u)) * (0.62 + 0.38 * f + heartGlow * 0.42);
+          col *= (0.42 + 0.62 * diff) * ao;
+          col += uS3 * heartGlow * 0.48;
+          col += uS4 * (smoothstep(0.84, 1.0, u) * 0.44 + fresnel * 0.22 + rim * 0.16);
+          col *= mix(1.0, spark, 0.45 * uFocusMix);
 
-          // Bright glowing inner bud heart & crisp luminous petal edges
-          col += uS3 * heartGlow * 0.46;
-          col += uS4 * (smoothstep(0.86, 1.0, u) * 0.38 + fresnel * 0.20 + rim * 0.14);
+          // In close-up, fade interior dust slightly so smooth velvet shines through,
+          // while curled petal edges stay dusted with crisp luminous starlight!
+          float closeAlpha = mix(0.56, 0.96, smoothstep(0.55, 0.96, u));
+          alpha *= mix(0.95, closeAlpha, uFocusMix * isSel * (1.0 - mEase));
 
-          // In morph mode ("ИНЕССА"), rose particles shine with crisp pink-to-pearl gradient
+          // Morph mode: luminous pink-to-pearl "ИНЕССА"
           vec3 morphCol = mix(uS2, uS4, 0.45 + 0.45 * sin(aMorphPos.x * 3.8 + uTime * 1.4 + aSeed * 3.0));
           col = mix(col, morphCol * 1.15, mEase);
+          alpha = mix(alpha, 1.0, mEase);
         } else if (pType < 1.5) {
-          // DEEP EMERALD BOTANICAL LEAVES & STEMS
-          col = aColor * (0.36 + 0.68 * diff) + vec3(0.18, 0.44, 0.26) * (spec * 0.30 + fresnel * 0.18);
-          // During morph, leaves become faint distant stardust aura
-          col = mix(col, uS3 * 0.7, mEase);
-          alpha *= mix(1.0, 0.32 + 0.25 * sin(uTime * 2.5 + aSeed * 12.0), mEase);
+          col = aColor * (0.38 + 0.68 * diff) + vec3(0.18, 0.44, 0.26) * (spec * 0.30 + fresnel * 0.18);
+          col = mix(col, uS3 * 0.72, mEase);
+          alpha *= mix(1.0, 0.30 + 0.24 * sin(uTime * 2.5 + aSeed * 12.0), mEase);
         } else if (pType < 2.5) {
-          // STARRY WHITE BABY'S BREATH (GYPSOPHILA) HALO
           float tw = 0.68 + 0.32 * sin(uTime * 3.2 + aSeed * 18.0);
-          col = aColor * (0.85 + 0.30 * tw);
-          alpha *= mix(tw, tw * 0.75, mEase);
+          col = aColor * (0.88 + 0.28 * tw);
+          alpha *= mix(tw, tw * 0.72, mEase);
         } else if (pType < 3.5) {
-          // BRIGHT DENSE SILVER-WHITE SATIN BOW & TAILS
-          float satin = 0.48 + 0.46 * diff + 0.42 * spec + 0.24 * fresnel;
+          float satin = 0.50 + 0.46 * diff + 0.44 * spec + 0.26 * fresnel;
           col = aColor * satin;
-          // During morph, bow particles spell "for my princessa ♥" in crisp pearl-white
-          vec3 subCol = vec3(1.0, 0.94, 0.97) * (0.95 + 0.15 * sin(uTime * 2.0 + aSeed * 6.0));
+          // Close-up: fine silver glitter over smooth silk ribbon
+          alpha *= mix(0.92, 0.72, uFocusMix * (1.0 - mEase));
+          vec3 subCol = vec3(1.0, 0.95, 0.98) * (0.96 + 0.12 * sin(uTime * 2.0 + aSeed * 6.0));
           col = mix(col, subCol, mEase);
+          alpha = mix(alpha, 1.0, mEase);
         } else {
-          // FINE DIAMOND-MESH SILVER TULLE WRAP
           col = aColor * (0.48 + 0.42 * fresnel + 0.25 * diff);
-          alpha *= mix(0.62, 0.22, mEase);
+          alpha *= mix(0.60, 0.20, mEase);
         }
 
-        // Subtle focus falloff (keeps bouquet lush instead of turning invisible)
         if (bgFade > 0.001) {
-          col *= mix(1.0, 0.34, bgFade);
-          if (pType > 3.5) alpha *= mix(1.0, 0.35, bgFade);
+          col *= mix(1.0, 0.30, bgFade);
+          if (pType > 3.5) alpha *= mix(1.0, 0.32, bgFade);
         }
 
         vColor = col;
         vAlpha = alpha;
 
-        // Perspective-matched bead size (seamless solid look far, crisp micro-beads up close!)
-        float beadPx = aMeta.y * pxPerUnit * uDPR;
-        float morphPx = (pType < 0.5 ? 2.45 : (pType > 2.5 && pType < 3.5 ? 2.15 : 1.75)) * uDPR;
-        float finalSz = mix(beadPx, morphPx, mEase);
-        gl_PointSize = clamp(finalSz, 1.35 * uDPR, 10.5 * uDPR);
+        // SUB-LINEAR ZOOM SCALING:
+        // Keeps bouquet lush from afar, and turns particles into fine microscopic diamond-dust up close
+        // (NEVER inflates into giant coarse polka dots!)
+        float zoomBoost = pow(clamp(pxPerUnit / 315.0, 0.60, 3.6), 0.34);
+        float dustPx = aMeta.y * zoomBoost * uDPR;
+        float morphPx = (pType < 0.5 ? 2.25 : (pType > 2.5 && pType < 3.5 ? 1.50 : 1.65)) * uDPR;
+        float finalSz = mix(dustPx, morphPx, mEase);
+        gl_PointSize = clamp(finalSz, 1.25 * uDPR, 3.65 * uDPR);
       }
     `;
 
@@ -955,20 +1078,20 @@
         float d = length(p);
         if (d > 0.49) discard;
 
-        // Crisp luminous micro-bead (like glowing crystal droplets on petals)
-        float disc = 1.0 - smoothstep(0.28, 0.49, d);
-        float beadHighlight = exp(-d * d * 14.0) * 0.18;
-        float a = disc * vAlpha;
+        // Jewel-like soft luminous pinpoint (not a flat opaque polka dot)
+        float softDisc = 1.0 - smoothstep(0.14, 0.49, d);
+        float glint = exp(-d * d * 12.0) * 0.26;
+        float a = softDisc * vAlpha;
 
-        // Depth-tested crisp beads for roses/leaves/bow; soft alpha for tulle & morph dust
-        if (vType < 3.5 && vMorphAmt < 0.25 && a < 0.32) discard;
+        // Crisp depth mask only for standalone opaque foliage
+        if (vType > 0.5 && vType < 1.5 && vMorphAmt < 0.25 && a < 0.28) discard;
 
-        gl_FragColor = vec4(vColor * (0.94 + beadHighlight), a);
+        gl_FragColor = vec4(vColor * (0.94 + glint), a);
       }
     `;
 
     // =========================================================
-    // PROGRAM 2, 3, 4: FULLSCREEN POST-PROCESSING REAL OPTICAL BLOOM
+    // OPTICAL BLOOM POST-PROCESSING SHADERS
     // =========================================================
     const QUAD_VS = `
       attribute vec2 aQuad;
@@ -990,7 +1113,7 @@
       void main() {
         vec3 c = texture2D(uTex, vUV).rgb;
         float luma = dot(c, vec3(0.299, 0.587, 0.114));
-        float soft = smoothstep(0.24, 0.85, luma);
+        float soft = smoothstep(0.26, 0.88, luma);
         gl_FragColor = vec4(c * soft, 1.0);
       }
     `;
@@ -1036,13 +1159,9 @@
         vec4 sc = texture2D(uScene, vUV);
         vec3 bl = texture2D(uBloom, vUV).rgb * uBloomTint * uBloomStrength;
 
-        // Blend sharp crisp scene over dark velvet radial backdrop, then add silky optical bloom
         vec3 col = mix(bg, sc.rgb, clamp(sc.a, 0.0, 1.0)) + bl;
-
-        // Gentle photographic tone mapping (prevents blown-out white clipping)
         col = col / (vec3(1.0) + col * 0.22);
 
-        // Subtle studio edge vignette
         float vig = 1.0 - smoothstep(0.32, 0.92, length(vUV - 0.5) * 1.25);
         col *= (0.78 + 0.22 * vig);
 
@@ -1050,6 +1169,7 @@
       }
     `;
 
+    const velvetProg   = makeProgram(VELVET_VS, VELVET_FS);
     const particleProg = makeProgram(PARTICLE_VS, PARTICLE_FS);
     const brightProg   = makeProgram(QUAD_VS, BRIGHT_FS);
     const blurProg     = makeProgram(QUAD_VS, BLUR_FS);
@@ -1058,6 +1178,27 @@
     const quadBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+
+    const vLoc = {
+      aPos: gl.getAttribLocation(velvetProg, "aPos"),
+      aBudPos: gl.getAttribLocation(velvetProg, "aBudPos"),
+      aNorm: gl.getAttribLocation(velvetProg, "aNorm"),
+      aBudNorm: gl.getAttribLocation(velvetProg, "aBudNorm"),
+      aUV: gl.getAttribLocation(velvetProg, "aUV"),
+      aMeta: gl.getAttribLocation(velvetProg, "aMeta"),
+      uMV: gl.getUniformLocation(velvetProg, "uMV"),
+      uProj: gl.getUniformLocation(velvetProg, "uProj"),
+      uNormMat: gl.getUniformLocation(velvetProg, "uNormMat"),
+      uTime: gl.getUniformLocation(velvetProg, "uTime"),
+      uMorph: gl.getUniformLocation(velvetProg, "uMorph"),
+      uSelectedRose: gl.getUniformLocation(velvetProg, "uSelectedRose"),
+      uFocusMix: gl.getUniformLocation(velvetProg, "uFocusMix"),
+      uS0: gl.getUniformLocation(velvetProg, "uS0"),
+      uS1: gl.getUniformLocation(velvetProg, "uS1"),
+      uS2: gl.getUniformLocation(velvetProg, "uS2"),
+      uS3: gl.getUniformLocation(velvetProg, "uS3"),
+      uS4: gl.getUniformLocation(velvetProg, "uS4")
+    };
 
     const pLoc = {
       aPos: gl.getAttribLocation(particleProg, "aPos"),
@@ -1084,18 +1225,22 @@
     };
 
     // =========================================================
-    // 80,000+ PARTICLE BOUQUET BUILDER (ORDERED BEADED LATTICE)
+    // SHARED GEOMETRY ENGINE (VELVET MESH + EXACTLY ALIGNED STARDUST)
     // =========================================================
+    function makeMesh() {
+      return { pos: [], bud: [], norm: [], budNorm: [], uv: [], meta: [], idx: [], vCount: 0 };
+    }
+
     function makeBatch() {
       return { pos: [], bud: [], norm: [], col: [], meta: [], seed: [], count: 0 };
     }
 
-    function pushPt(b, x, y, z, bx, by, bz, nx, ny, nz, c0, c1, c2, delay, sizeFactor, type, roseId) {
+    function pushPt(b, x, y, z, bx, by, bz, nx, ny, nz, c0, c1, c2, delay, basePx, type, roseId) {
       b.pos.push(x, y, z);
       b.bud.push(bx, by, bz);
       b.norm.push(nx, ny, nz);
       b.col.push(c0, c1, c2);
-      b.meta.push(delay, sizeFactor, type, roseId);
+      b.meta.push(delay, basePx, type, roseId);
       b.seed.push(Math.random());
       b.count++;
     }
@@ -1113,28 +1258,93 @@
       return [x3, y2, z3];
     }
 
-    // 1. DENSE ORDERED MICRO-BEAD ROSE (Matches 00:00 & 00:15!)
-    function addMicroBeadRose(batch, spec, roseIdx) {
+    function addGridToMesh(mesh, uSegs, vSegs, evalFull, evalBud, meta4) {
+      const cols = vSegs + 1;
+      const rows = uSegs + 1;
+      const count = cols * rows;
+      const baseV = mesh.vCount;
+
+      const fPts = new Float32Array(count * 3);
+      const bPts = new Float32Array(count * 3);
+      const fNrm = new Float32Array(count * 3);
+      const bNrm = new Float32Array(count * 3);
+      const uvs  = new Float32Array(count * 2);
+
+      for (let ui = 0; ui <= uSegs; ui++) {
+        const u = ui / uSegs;
+        for (let vi = 0; vi <= vSegs; vi++) {
+          const v = (vi / vSegs) * 2.0 - 1.0;
+          const k = ui * cols + vi;
+          const pF = evalFull(u, v);
+          const pB = evalBud(u, v);
+          fPts[k * 3] = pF[0]; fPts[k * 3 + 1] = pF[1]; fPts[k * 3 + 2] = pF[2];
+          bPts[k * 3] = pB[0]; bPts[k * 3 + 1] = pB[1]; bPts[k * 3 + 2] = pB[2];
+          uvs[k * 2] = vi / vSegs;
+          uvs[k * 2 + 1] = u;
+        }
+      }
+
+      const acc = (pts, nrm, i0, i1, i2) => {
+        const ax = pts[i0*3], ay = pts[i0*3+1], az = pts[i0*3+2];
+        const bx = pts[i1*3], by = pts[i1*3+1], bz = pts[i1*3+2];
+        const cx = pts[i2*3], cy = pts[i2*3+1], cz = pts[i2*3+2];
+        const ux = bx-ax, uy = by-ay, uz = bz-az;
+        const vx = cx-ax, vy = cy-ay, vz = cz-az;
+        const nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+        nrm[i0*3]+=nx; nrm[i0*3+1]+=ny; nrm[i0*3+2]+=nz;
+        nrm[i1*3]+=nx; nrm[i1*3+1]+=ny; nrm[i1*3+2]+=nz;
+        nrm[i2*3]+=nx; nrm[i2*3+1]+=ny; nrm[i2*3+2]+=nz;
+      };
+
+      for (let ui = 0; ui < uSegs; ui++) {
+        for (let vi = 0; vi < vSegs; vi++) {
+          const i00 = ui * cols + vi;
+          const i10 = (ui + 1) * cols + vi;
+          const i01 = ui * cols + (vi + 1);
+          const i11 = (ui + 1) * cols + (vi + 1);
+          mesh.idx.push(baseV + i00, baseV + i10, baseV + i11);
+          mesh.idx.push(baseV + i00, baseV + i11, baseV + i01);
+          acc(fPts, fNrm, i00, i10, i11);
+          acc(fPts, fNrm, i00, i11, i01);
+          acc(bPts, bNrm, i00, i10, i11);
+          acc(bPts, bNrm, i00, i11, i01);
+        }
+      }
+
+      for (let k = 0; k < count; k++) {
+        const fL = Math.hypot(fNrm[k*3], fNrm[k*3+1], fNrm[k*3+2]) || 1.0;
+        const bL = Math.hypot(bNrm[k*3], bNrm[k*3+1], bNrm[k*3+2]) || 1.0;
+        mesh.pos.push(fPts[k*3], fPts[k*3+1], fPts[k*3+2]);
+        mesh.bud.push(bPts[k*3], bPts[k*3+1], bPts[k*3+2]);
+        mesh.norm.push(fNrm[k*3]/fL, fNrm[k*3+1]/fL, fNrm[k*3+2]/fL);
+        mesh.budNorm.push(bNrm[k*3]/bL, bNrm[k*3+1]/bL, bNrm[k*3+2]/bL);
+        mesh.uv.push(uvs[k*2], uvs[k*2+1]);
+        mesh.meta.push(meta4[0], meta4[1], meta4[2], meta4[3]);
+      }
+      mesh.vCount += count;
+    }
+
+    // 1. HYBRID ROSE: HIGH-RES SMOOTH VELVET MESH + FINE LUMINOUS DIAMOND DUST
+    function addHybridRose(velvetMesh, dustBatch, spec, roseIdx) {
       const { x: cx, y: cy, z: cz, s: scale, tx, ty, tz, delay, hero } = spec;
-      const petalCount = hero ? 34 : 26;
-      const uSteps = hero ? 19 : 14;
-      const vSteps = hero ? 21 : 16;
+      const petalCount = hero ? 32 : 24;
+      const meshU = hero ? 10 : 8;
+      const meshV = hero ? 10 : 8;
+      const dustU = hero ? 18 : 14;
+      const dustV = hero ? 20 : 16;
       const goldenAngle = 2.39996323;
       const startAz = roseIdx * 1.27 + 0.35;
 
-      // Exact world-unit bead size so adjacent grid beads touch cleanly at ALL zoom levels!
-      const beadSize = (hero ? 0.0148 : 0.0145) * (scale / 0.42);
-
-      // Dense luminous inner spiral bud core
-      const budRings = hero ? 22 : 16;
-      const budPts = hero ? 26 : 18;
+      // Glowing dense inner bud heart stardust
+      const budRings = hero ? 20 : 15;
+      const budPts = hero ? 24 : 18;
       for (let ri = 0; ri < budRings; ri++) {
         const u = ri / (budRings - 1);
         for (let bi = 0; bi < budPts; bi++) {
           const frac = bi / (budPts - 1);
           const ang = frac * Math.PI * 5.2 + u * 1.4;
-          const rad = (0.012 + frac * 0.135) * (0.55 + 0.45 * u);
-          const ly = -0.10 + u * 0.27 + Math.sin(ang * 3.0) * 0.012;
+          const rad = (0.010 + frac * 0.125) * (0.55 + 0.45 * u);
+          const ly = -0.10 + u * 0.26 + Math.sin(ang * 3.0) * 0.011;
           const lx = Math.cos(ang) * rad;
           const lz = Math.sin(ang) * rad;
 
@@ -1143,70 +1353,86 @@
           const [nx, ny, nz] = rotateXYZ(Math.cos(ang) * 0.7, 0.72, Math.sin(ang) * 0.7, tx, ty, tz);
 
           pushPt(
-            batch,
+            dustBatch,
             cx + ox, cy + oy, cz + oz,
             cx + bx, cy + by, cz + bz,
             nx, ny, nz,
-            0.35 + u * 0.65, 0.08 * frac, 0.5,
+            0.38 + u * 0.62, 0.08 * frac, 0.5,
             delay + frac * 0.18,
-            beadSize * 1.05, 0.0, roseIdx
+            2.15, 0.0, roseIdx
           );
         }
       }
 
-      // Layered sculpted rose petals (tight inner heart -> wide ruffled outer petals)
+      // Sculpted layered petals (shared exact math between velvet mesh & fine stardust)
       for (let p = 0; p < petalCount; p++) {
         const f = p / (petalCount - 1);
         const az = startAz + p * goldenAngle;
 
-        const petalH = 0.38 + 0.39 * Math.pow(f, 0.58);
-        const r0 = 0.048 + 0.215 * Math.pow(f, 1.18);
+        const petalH = 0.37 + 0.39 * Math.pow(f, 0.58);
+        const r0 = 0.022 + 0.228 * Math.pow(f, 1.18);
         const y0 = -0.14 + 0.045 * (1.0 - f);
 
-        const openFull = 0.16 + Math.pow(f, 0.85) * 1.12;
-        const openBud  = 0.04 + f * 0.18;
+        const openFull = 0.10 + Math.pow(f, 0.86) * 1.14;
+        const openBud  = 0.03 + f * 0.17;
         const ruffleSeed = p * 2.1 + roseIdx * 1.7;
 
-        const evalPetal = (u, v, openFactor) => {
+        const evalLocal = (u, v, openFactor) => {
           const openAngle = openBud + (openFull - openBud) * openFactor;
-          const sArg = (0.05 + 0.90 * Math.pow(u, 0.85)) * Math.PI;
+          const sArg = (0.04 + 0.92 * Math.pow(u, 0.85)) * Math.PI;
           const wProf = Math.pow(Math.sin(sArg), 0.56) * (0.46 + 0.54 * Math.pow(u, 0.42));
 
           const cup = Math.sin(u * Math.PI) * (1.0 - 0.84 * v * v) * (0.095 + 0.075 * f) * (0.35 + 0.65 * openFactor);
           const lipU = Math.max(0.0, (u - 0.52) / 0.48);
           const lip = lipU * lipU * (0.065 + 0.27 * f) * openFactor * (0.42 + 0.58 * (1.0 - 0.55 * v * v));
-          const ruffle = Math.sin(v * 6.28 + ruffleSeed) * 0.018 * u * u * (0.3 + 0.7 * f);
+          const ruffle = Math.sin(v * 6.28 + ruffleSeed) * 0.017 * u * u * (0.3 + 0.7 * f);
 
           const s = u * petalH;
           const r = r0 + s * Math.sin(openAngle) + cup + lip + ruffle;
           const y = y0 + s * Math.cos(openAngle) - lip * 0.52 - 0.048 * v * v * u + Math.sin(u * Math.PI) * 0.025;
 
-          const halfArc = (1.12 - 0.48 * f) * wProf;
+          const halfArc = (1.14 - 0.48 * f) * wProf;
           const twist = (1.0 - f) * u * 0.48;
           const theta = az + v * halfArc + twist;
 
           return [r * Math.cos(theta) * scale, y * scale, r * Math.sin(theta) * scale];
         };
 
+        const evalWorld = (u, v, openFactor) => {
+          const lp = evalLocal(u, v, openFactor);
+          const [rx, ry, rz] = rotateXYZ(lp[0], lp[1], lp[2], tx, ty, tz);
+          return [cx + rx, cy + ry, cz + rz];
+        };
+
         const pDelay = delay + 0.10 + f * 0.55;
 
-        for (let ui = 0; ui < uSteps; ui++) {
-          const u = (ui + 0.5) / uSteps;
-          for (let vi = 0; vi < vSteps; vi++) {
-            const v = (vi / (vSteps - 1)) * 2.0 - 1.0;
+        // A) Smooth high-res velvet petal mesh
+        addGridToMesh(
+          velvetMesh, meshU, meshV,
+          (u, v) => evalWorld(u, v, 1.0),
+          (u, v) => evalWorld(u, v, 0.0),
+          [pDelay, 0.0, roseIdx, f]
+        );
 
-            const pFull = evalPetal(u, v, 1.0);
-            const pBud  = evalPetal(u, v, 0.0);
+        // B) Fine diamond stardust resting seamlessly over the velvet surface
+        for (let ui = 0; ui < dustU; ui++) {
+          const u = (ui + 0.5) / dustU;
+          for (let vi = 0; vi < dustV; vi++) {
+            const v = (vi / (dustV - 1)) * 2.0 - 1.0;
 
-            // Finite-difference surface normal for rich 3D velvet lighting
-            const pU = evalPetal(Math.min(1.0, u + 0.04), v, 1.0);
-            const pV = evalPetal(u, Math.min(1.0, v + 0.06), 1.0);
-            const dux = pU[0] - pFull[0], duy = pU[1] - pFull[1], duz = pU[2] - pFull[2];
-            const dvx = pV[0] - pFull[0], dvy = pV[1] - pFull[1], dvz = pV[2] - pFull[2];
-            let nx = duy * dvz - duz * dvy;
-            let ny = duz * dvx - dux * dvz;
-            let nz = dux * dvy - duy * dvx;
-            let nL = Math.hypot(nx, ny, nz) || 1.0;
+            // Subtle organic scatter so close-up looks like natural dew/stardust, never a rigid grid
+            const uJ = Math.min(0.995, Math.max(0.02, u + (Math.random() - 0.5) * 0.032));
+            const vJ = Math.min(0.995, Math.max(-0.995, v + (Math.random() - 0.5) * 0.065));
+
+            const pFull = evalLocal(uJ, vJ, 1.0);
+            const pBud  = evalLocal(uJ, vJ, 0.0);
+
+            const pU = evalLocal(Math.min(1.0, uJ + 0.04), vJ, 1.0);
+            const pV = evalLocal(uJ, Math.min(1.0, vJ + 0.06), 1.0);
+            const dux = pU[0]-pFull[0], duy = pU[1]-pFull[1], duz = pU[2]-pFull[2];
+            const dvx = pV[0]-pFull[0], dvy = pV[1]-pFull[1], dvz = pV[2]-pFull[2];
+            let nx = duy*dvz - duz*dvy, ny = duz*dvx - dux*dvz, nz = dux*dvy - duy*dvx;
+            const nL = Math.hypot(nx, ny, nz) || 1.0;
             nx /= nL; ny /= nL; nz /= nL;
             if (nx * pFull[0] + ny * (pFull[1] + 0.2) + nz * pFull[2] < 0) {
               nx = -nx; ny = -ny; nz = -nz;
@@ -1216,42 +1442,57 @@
             const [bx, by, bz] = rotateXYZ(pBud[0], pBud[1], pBud[2], tx, ty, tz);
             const [rnx, rny, rnz] = rotateXYZ(nx, ny, nz, tx, ty, tz);
 
-            const ruffleVal = Math.sin(v * 6.28 + ruffleSeed) * 0.5 + 0.5;
-            const edgeBoost = u > 0.85 ? 1.12 : 1.0;
+            // Lift stardust 0.0025 units above velvet mesh to guarantee zero z-fighting
+            const lift = 0.0028;
+            const basePx = uJ > 0.84 ? 2.35 : (1.85 + Math.random() * 0.35);
 
             pushPt(
-              batch,
-              cx + ox, cy + oy, cz + oz,
+              dustBatch,
+              cx + ox + rnx * lift, cy + oy + rny * lift, cz + oz + rnz * lift,
               cx + bx, cy + by, cz + bz,
               rnx, rny, rnz,
-              u, f, ruffleVal,
-              pDelay + u * 0.16,
-              beadSize * edgeBoost, 0.0, roseIdx
+              uJ, f, 0.5,
+              pDelay + uJ * 0.16,
+              basePx, 0.0, roseIdx
             );
           }
         }
       }
     }
 
-    // 2. DEEP EMERALD LEAF COLLAR, STEMS & STARRY GYPSOPHILA (Matches 00:02–00:03!)
-    function addBotanicalCollar(batch) {
-      // 30 sculpted green leaves fanning outward BEHIND & AROUND the rose dome (never poking through front petals)
-      const leafCount = 30;
+    // Mathematical 3D exclusion check -> ZERO leaves ever poke through any rose or the bow!
+    function collidesWithRoseOrBow(x, y, z) {
+      for (let i = 0; i < ROSES_SPEC.length; i++) {
+        const r = ROSES_SPEC[i];
+        const dx = x - r.x, dy = y - r.y, dz = z - r.z;
+        const rad = r.s * 0.94;
+        if (dx * dx + dy * dy + dz * dz < rad * rad) return true;
+      }
+      // Keep bow area clean & unobstructed
+      if (y < -0.14 && y > -0.56 && z > 0.04 && Math.abs(x) < 0.38) return true;
+      return false;
+    }
+
+    // 2. CLEAN BOTANICAL FOLIAGE, STEMS & STARRY GYPSOPHILA (ZERO CLIPPING)
+    function addBotanicalCollar(foliageBatch, dustBatch) {
+      const leafCount = 26;
       for (let i = 0; i < leafCount; i++) {
         const ang = (i / leafCount) * Math.PI * 2 + 0.12;
-        const tier = i % 3;
         const ca = Math.cos(ang), sa = Math.sin(ang);
 
-        // Keep front-lower leaves slightly lower so roses stay proud and unobstructed
-        const frontMod = Math.max(0, sa);
-        const baseY = 0.00 + tier * 0.12 - frontMod * 0.12;
-        const baseR = 0.36 + (i % 2) * 0.11;
-        const len = 0.36 + (i % 3) * 0.075 - frontMod * 0.06;
-        const halfW = 0.11 + (i % 2) * 0.025;
-        const pitch = 0.24 + tier * 0.18 - frontMod * 0.18;
-        const lDelay = 0.45 + (i % 9) * 0.10;
+        // Skip direct front-center leaves right beneath Rose 07 & above bow
+        if (sa > 0.68 && Math.abs(ca) < 0.48) continue;
 
-        const uS = 16, vS = 11;
+        const tier = i % 3;
+        const frontMod = Math.max(0, sa);
+        const baseY = 0.04 + tier * 0.11 - frontMod * 0.06;
+        const baseR = 0.44 + (i % 2) * 0.09 + frontMod * 0.08;
+        const len = 0.34 + (i % 3) * 0.065;
+        const halfW = 0.105 + (i % 2) * 0.02;
+        const pitch = 0.24 + tier * 0.16 - frontMod * 0.12;
+        const lDelay = 0.45 + (i % 8) * 0.10;
+
+        const uS = 16, vS = 10;
         for (let ui = 1; ui <= uS; ui++) {
           const u = ui / uS;
           const span = Math.pow(Math.sin(u * Math.PI), 0.70) * halfW * (1.0 - 0.15 * u);
@@ -1259,13 +1500,15 @@
             const v = (vi / (vS - 1)) * 2.0 - 1.0;
             const along = u * len;
             const across = v * span;
-            const arch = Math.sin(u * Math.PI) * 0.055 - u * u * 0.055;
-            const fold = Math.abs(v) * 0.022;
+            const arch = Math.sin(u * Math.PI) * 0.052 - u * u * 0.050;
+            const fold = Math.abs(v) * 0.020;
 
             const r = baseR + along * Math.cos(pitch);
             const y = baseY + along * Math.sin(pitch) + arch + fold;
             const x = ca * r - sa * across;
             const z = sa * r + ca * across;
+
+            if (collidesWithRoseOrBow(x, y, z)) continue;
 
             const vein = 1.0 - Math.abs(v);
             const isEdge = Math.abs(v) > 0.85 ? 0.10 : 0.0;
@@ -1274,180 +1517,221 @@
             const gB = 0.08 + u * 0.10 + isEdge * 0.25;
 
             pushPt(
-              batch,
+              foliageBatch,
               x, y, z,
-              ca * 0.08, -0.34, sa * 0.08,
+              ca * 0.07, -0.34, sa * 0.07,
               ca * 0.3, 0.88, sa * 0.3,
               gR, gG, gB,
-              lDelay + u * 0.25, 0.0135, 1.0, -1.0
+              lDelay + u * 0.25, 2.05, 1.0, -1.0
             );
           }
         }
       }
 
-      // Dense woody green stems converging cleanly through the satin bow waist
-      for (let s = 0; s < 18; s++) {
-        const a = (s / 18) * Math.PI * 2;
+      // Clean stem bundle tucked neatly inside the waist (stays behind the bow)
+      for (let s = 0; s < 16; s++) {
+        const a = (s / 16) * Math.PI * 2;
         const ca = Math.cos(a), sa = Math.sin(a);
-        for (let j = 0; j < 64; j++) {
-          const t = j / 63;
-          const y = 0.14 - t * 1.12;
+        for (let j = 0; j < 60; j++) {
+          const t = j / 59;
+          const y = 0.06 - t * 1.02;
           const rad = (y >= -0.34)
-            ? 0.042 + Math.pow((y + 0.34) / 0.48, 1.15) * 0.34
-            : 0.042 + ((-0.34 - y) / 0.64) * 0.16;
+            ? 0.038 + Math.pow((y + 0.34) / 0.40, 1.2) * 0.24
+            : 0.038 + ((-0.34 - y) / 0.62) * 0.14;
+          const x = ca * rad;
+          const z = sa * rad * 0.85 - 0.01;
+          if (collidesWithRoseOrBow(x, y, z)) continue;
 
           pushPt(
-            batch,
-            ca * rad, y, sa * rad * 0.88,
+            foliageBatch,
+            x, y, z,
             0, -0.34, 0,
             ca, 0.15, sa,
             0.035, 0.19 + (1.0 - t) * 0.12, 0.085,
-            0.35 + t * 0.4, 0.0125, 1.0, -1.0
+            0.35 + t * 0.4, 1.95, 1.0, -1.0
           );
         }
       }
 
-      // Starry white Baby's Breath (Gypsophila) constellations framing the bouquet (just like 00:02–00:03!)
-      const sprays = 64;
+      // Starry white Baby's Breath halo framing outer edge
+      const sprays = 60;
       for (let c = 0; c < sprays; c++) {
         const ang = (c / sprays) * Math.PI * 2 + (c % 2) * 0.09;
         const tier = c % 3;
-        const rad = 0.56 + tier * 0.11 + (Math.random() - 0.5) * 0.08;
-        const cy = 0.06 + ((c * 29) % 100) / 100 * 0.68;
+        const rad = 0.60 + tier * 0.11 + (Math.random() - 0.5) * 0.08;
+        const cy = 0.08 + ((c * 29) % 100) / 100 * 0.66;
         const cx = Math.cos(ang) * rad;
         const cz = Math.sin(ang) * rad * 0.85;
 
-        // Delicate micro-cluster of 14 crisp pearly florets per spray
         for (let k = 0; k < 14; k++) {
-          const ox = (Math.random() - 0.5) * 0.095;
-          const oy = (Math.random() - 0.5) * 0.095;
-          const oz = (Math.random() - 0.5) * 0.095;
+          const px = cx + (Math.random() - 0.5) * 0.09;
+          const py = cy + (Math.random() - 0.5) * 0.09;
+          const pz = cz + (Math.random() - 0.5) * 0.09;
+          if (collidesWithRoseOrBow(px, py, pz)) continue;
+
           pushPt(
-            batch,
-            cx + ox, cy + oy, cz + oz,
+            dustBatch,
+            px, py, pz,
             cx * 0.25, -0.18, cz * 0.25,
             Math.cos(ang), 0.5, Math.sin(ang),
             0.98, 0.93, 0.96,
-            0.75 + Math.random() * 1.2, 0.0115 + Math.random() * 0.004, 2.0, -1.0
+            0.75 + Math.random() * 1.2, 1.95 + Math.random() * 0.55, 2.0, -1.0
           );
         }
       }
     }
 
-    // 3. BRIGHT DENSE SILVER-WHITE SATIN BOW & FLOWING TAILS (Matches 00:02–00:14!)
-    function addSilverBow(batch) {
+    // 3. HYBRID SILVER SATIN BOW (SMOOTH SILK BASE + FINE DIAMOND SHIMMER)
+    function addHybridBow(velvetMesh, dustBatch) {
       const bowY = -0.34;
       const bowZ = 0.125;
 
-      // Tight silver waist collar
-      for (let r = 0; r < 11; r++) {
-        const y = bowY + (r - 5) * 0.0082;
-        for (let i = 0; i < 84; i++) {
-          const a = (i / 84) * Math.PI * 2;
-          const rad = 0.106 + Math.abs(r - 5) * 0.0014;
+      // Waist band
+      addGridToMesh(
+        velvetMesh, 4, 28,
+        (u, v) => {
+          const a = (v + 1.0) * Math.PI;
+          const y = bowY + (u - 0.5) * 0.072;
+          const r = 0.104 + Math.sin(u * Math.PI) * 0.006;
+          return [Math.cos(a) * r, y, Math.sin(a) * r * 0.94];
+        },
+        () => [0, bowY, 0],
+        [0.65, 1.0, -1.0, 0.9]
+      );
+
+      for (let r = 0; r < 10; r++) {
+        const y = bowY + (r - 4.5) * 0.008;
+        for (let i = 0; i < 80; i++) {
+          const a = (i / 80) * Math.PI * 2;
+          const rad = 0.108 + Math.abs(r - 4.5) * 0.0012;
           pushPt(
-            batch,
+            dustBatch,
             Math.cos(a) * rad, y, Math.sin(a) * rad * 0.94,
             0, bowY, 0,
-            Math.cos(a), (r - 5) * 0.08, Math.sin(a),
-            0.88, 0.85, 0.88,
-            0.65, 0.0125, 3.0, -1.0
+            Math.cos(a), 0, Math.sin(a),
+            0.90, 0.87, 0.90,
+            0.65, 1.85, 3.0, -1.0
           );
         }
       }
 
       // Plush central knot
+      addGridToMesh(
+        velvetMesh, 6, 8,
+        (u, v) => [v * 0.044, bowY + (u - 0.5) * 0.088, bowZ + 0.016 + Math.cos(v * 1.4) * Math.sin(u * Math.PI) * 0.032],
+        () => [0, bowY, bowZ],
+        [0.70, 1.0, -1.0, 1.0]
+      );
+
       for (let ui = 0; ui < 14; ui++) {
         const u = ui / 13;
         for (let vi = 0; vi < 14; vi++) {
           const v = (vi / 13) * 2.0 - 1.0;
-          const x = v * 0.046;
-          const y = bowY + (u - 0.5) * 0.092;
-          const z = bowZ + 0.018 + Math.cos(v * 1.4) * Math.sin(u * Math.PI) * 0.032;
           pushPt(
-            batch,
-            x, y, z,
+            dustBatch,
+            v * 0.045, bowY + (u - 0.5) * 0.090, bowZ + 0.020 + Math.cos(v * 1.4) * Math.sin(u * Math.PI) * 0.032,
             0, bowY, bowZ,
             v * 0.4, (u - 0.5) * 0.4, 0.88,
             0.96, 0.93, 0.96,
-            0.70, 0.013, 3.0, -1.0
+            0.70, 1.9, 3.0, -1.0
           );
         }
       }
 
-      // 4 densely packed sculpted 3D bow loops
+      // 4 sculpted satin bow loops
       const loops = [
-        { side: -1, rx: 0.32, ry: 0.120, tilt: -0.22, wMax: 0.062, zOff: 0.010 },
-        { side:  1, rx: 0.32, ry: 0.120, tilt:  0.22, wMax: 0.062, zOff: 0.010 },
-        { side: -1, rx: 0.22, ry: 0.082, tilt: -0.38, wMax: 0.044, zOff: 0.032 },
-        { side:  1, rx: 0.22, ry: 0.082, tilt:  0.38, wMax: 0.044, zOff: 0.032 }
+        { side: -1, rx: 0.32, ry: 0.118, tilt: -0.22, wMax: 0.060, zOff: 0.010 },
+        { side:  1, rx: 0.32, ry: 0.118, tilt:  0.22, wMax: 0.060, zOff: 0.010 },
+        { side: -1, rx: 0.22, ry: 0.080, tilt: -0.38, wMax: 0.042, zOff: 0.032 },
+        { side:  1, rx: 0.22, ry: 0.080, tilt:  0.38, wMax: 0.042, zOff: 0.032 }
       ];
 
       loops.forEach(lp => {
         const ct = Math.cos(lp.tilt), st = Math.sin(lp.tilt);
-        const steps = 96;
-        const bands = 11;
-        for (let i = 0; i < steps; i++) {
-          const t = (i / steps) * Math.PI * 2.0;
+        const evalLoop = (u, v, f) => {
+          const t = u * Math.PI * 2.0;
           const env = 0.5 - 0.5 * Math.cos(t);
-          const lx = lp.side * env * lp.rx;
-          const ly = Math.sin(t) * lp.ry * Math.pow(env, 0.62);
-          const lz = Math.sin(env * Math.PI) * 0.068 + lp.zOff;
+          const lx = lp.side * env * lp.rx * f;
+          const ly = Math.sin(t) * lp.ry * Math.pow(env, 0.62) * f;
+          const lz = Math.sin(env * Math.PI) * 0.066 * f + lp.zOff;
           const rx = lx * ct - ly * st;
           const ry = lx * st + ly * ct;
+          const halfW = (0.012 + env * lp.wMax) * f;
+          return [rx, bowY + ry + v * halfW * 0.64, bowZ + lz + v * halfW * 0.74];
+        };
 
-          const halfW = 0.012 + env * lp.wMax;
+        addGridToMesh(
+          velvetMesh, 28, 4,
+          (u, v) => evalLoop(u, v, 1.0),
+          (u, v) => evalLoop(u, v, 0.08),
+          [0.75, 1.0, -1.0, 1.0]
+        );
+
+        const steps = 96, bands = 10;
+        for (let i = 0; i < steps; i++) {
+          const u = i / steps;
+          const t = u * Math.PI * 2.0;
+          const env = 0.5 - 0.5 * Math.cos(t);
           for (let b = 0; b < bands; b++) {
             const wf = (b / (bands - 1)) * 2.0 - 1.0;
-            const sheen = 0.78 + (1.0 - Math.abs(wf) * 0.35) * 0.24;
+            const pt = evalLoop(u, wf, 1.0);
+            const sheen = 0.80 + (1.0 - Math.abs(wf) * 0.35) * 0.22;
             pushPt(
-              batch,
-              rx, bowY + ry + wf * halfW * 0.64, bowZ + lz + wf * halfW * 0.74,
+              dustBatch,
+              pt[0], pt[1], pt[2] + 0.003,
               0, bowY, bowZ,
-              lp.side * 0.25, Math.sin(t) * 0.5 + wf * 0.35, 0.85,
+              lp.side * 0.25, Math.sin(t) * 0.5 + wf * 0.35, 0.86,
               sheen, sheen * 0.97, sheen,
-              0.75 + env * 0.35, 0.0122, 3.0, -1.0
+              0.75 + env * 0.35, 1.85, 3.0, -1.0
             );
           }
         }
       });
 
-      // Two plush, dense curved satin ribbon tails down to the bottom hem
+      // Flowing ribbon tails
       [-1, 1].forEach(side => {
-        const lenSteps = 128;
-        const wSteps = 11;
+        const evalTail = (u, v, f) => {
+          const cx = side * (0.026 + u * 0.168 + Math.sin(u * 4.2) * 0.024) * f;
+          const vCut = Math.pow(u, 6.0) * 0.04 * (1.0 - Math.abs(v));
+          const cy = bowY - (0.015 + u * 0.66 - vCut) * f;
+          const cz = bowZ + 0.014 + (u * 0.115 + Math.sin(u * 3.0) * 0.026) * f;
+          const halfW = (0.027 + u * 0.017) * f;
+          return [cx + v * halfW, cy, cz + (1.0 - v * v) * 0.008];
+        };
+
+        addGridToMesh(
+          velvetMesh, 24, 4,
+          (u, v) => evalTail(u, v, 1.0),
+          (u, v) => evalTail(u, v, 0.08),
+          [0.90, 1.0, -1.0, 0.95]
+        );
+
+        const lenSteps = 120, wSteps = 10;
         for (let i = 0; i < lenSteps; i++) {
           const u = i / (lenSteps - 1);
-          const cx = side * (0.026 + u * 0.168 + Math.sin(u * 4.2) * 0.024);
-          const cy = bowY - 0.015 - u * 0.66;
-          const cz = bowZ + 0.016 + u * 0.115 + Math.sin(u * 3.0) * 0.026;
-          const halfW = 0.028 + u * 0.018;
-
           for (let w = 0; w < wSteps; w++) {
             const wf = (w / (wSteps - 1)) * 2.0 - 1.0;
-            const vCut = Math.pow(u, 6.0) * 0.04 * (1.0 - Math.abs(wf));
-            const sheen = 0.74 + (1.0 - Math.abs(wf) * 0.28) * 0.26;
+            const pt = evalTail(u, wf, 1.0);
+            const sheen = 0.76 + (1.0 - Math.abs(wf) * 0.28) * 0.24;
             pushPt(
-              batch,
-              cx + wf * halfW, cy + vCut, cz + (1.0 - wf * wf) * 0.008,
+              dustBatch,
+              pt[0], pt[1], pt[2] + 0.003,
               0, bowY, bowZ,
               side * 0.2 + wf * 0.2, Math.cos(u * 3.0) * 0.25, 0.94,
               sheen, sheen * 0.97, sheen,
-              0.90 + u * 0.45, 0.0118, 3.0, -1.0
+              0.90 + u * 0.45, 1.80, 3.0, -1.0
             );
           }
         }
       });
     }
 
-    // 4. FINE DIAMOND-MESH SILVER TULLE SKIRT & BACK VEIL (Matches 00:02–00:14!)
-    function addDiamondTulle(batch) {
+    // 4. FINE DIAMOND-MESH SILVER TULLE WRAP
+    function addDiamondTulle(dustBatch) {
       const waistY = -0.34;
-      const waistR = 0.105;
+      const waistR = 0.104;
 
-      // Crisp flared lower cone skirt below the bow
-      const lowerRings = 44;
-      const lowerCols = 78;
+      const lowerRings = 44, lowerCols = 76;
       for (let ri = 0; ri < lowerRings; ri++) {
         const k = ri / (lowerRings - 1);
         const y = waistY - k * 0.68;
@@ -1458,77 +1742,86 @@
           const hem = k > 0.93 ? 0.20 : 0.0;
           const lum = 0.56 + (Math.sin(ang * 12.0) * 0.5 + 0.5) * 0.22 + hem;
           pushPt(
-            batch,
+            dustBatch,
             Math.cos(ang) * r * pleat, y, Math.sin(ang) * r * pleat * 0.90,
             0, waistY, 0,
             Math.cos(ang), -0.15, Math.sin(ang),
             lum, lum * 0.96, lum,
-            0.55 + k * 0.45, 0.0095 + hem * 0.015, 4.0, -1.0
+            0.55 + k * 0.45, 1.45 + hem * 1.4, 4.0, -1.0
           );
         }
       }
 
-      // Delicate upper sheer silver-mesh veil behind the foliage
-      const upperRings = 36;
-      const upperCols = 68;
+      const upperRings = 34, upperCols = 66;
       for (let ri = 1; ri < upperRings; ri++) {
         const k = ri / (upperRings - 1);
         const y = waistY + k * 1.10;
         const r = waistR + Math.pow(k, 0.85) * 0.64;
         for (let ci = 0; ci < upperCols; ci++) {
           const ang = (ci / upperCols) * Math.PI * 2 + (ri % 2) * (Math.PI / upperCols);
-          // Leave upper front open so roses shine cleanly
           const front = Math.sin(ang);
-          if (k > 0.28 && front > 0.05) continue;
+          if (k > 0.26 && front > 0.05) continue;
           const pleat = 1.0 + Math.sin(ang * 10.0) * (0.05 * k);
           const lum = 0.42 + (Math.sin(ang * 10.0) * 0.5 + 0.5) * 0.18;
           pushPt(
-            batch,
+            dustBatch,
             Math.cos(ang) * r * pleat, y, Math.sin(ang) * r * pleat * 0.86,
             0, waistY, 0,
             Math.cos(ang), 0.18, Math.sin(ang),
             lum, lum * 0.95, lum,
-            0.55 + k * 0.45, 0.0088, 4.0, -1.0
+            0.55 + k * 0.45, 1.35, 4.0, -1.0
           );
         }
       }
     }
 
-    const solidBatch = makeBatch();
-    const tulleBatch = makeBatch();
+    const velvetMesh   = makeMesh();
+    const foliageBatch = makeBatch();
+    const dustBatch    = makeBatch();
 
-    ROSES_SPEC.forEach((spec, idx) => addMicroBeadRose(solidBatch, spec, idx));
-    addBotanicalCollar(solidBatch);
-    addSilverBow(solidBatch);
-    addDiamondTulle(tulleBatch);
+    ROSES_SPEC.forEach((spec, idx) => addHybridRose(velvetMesh, dustBatch, spec, idx));
+    addBotanicalCollar(foliageBatch, dustBatch);
+    addHybridBow(velvetMesh, dustBatch);
+    addDiamondTulle(dustBatch);
 
     // =========================================================
-    // 3D "ИНЕССА" STARDUST MORPH COORDINATE SAMPLER
+    // RAZOR-CRISP 3D "ИНЕССА" + "for my princessa ♥" MORPH SAMPLER
     // =========================================================
-    function sampleTextTargets(text, fontSpec, yOffset, worldW, worldH, zDepth) {
+    function sampleTextTargets(text, fontSpec, yOffset, worldW, worldH, trackingPx) {
       const c = document.createElement("canvas");
-      c.width = 900;
-      c.height = 240;
+      c.width = 1024;
+      c.height = 260;
       const g = c.getContext("2d");
       g.clearRect(0, 0, c.width, c.height);
       g.fillStyle = "#ffffff";
       g.textAlign = "center";
       g.textBaseline = "middle";
       g.font = fontSpec;
-      g.fillText(text, c.width * 0.5, c.height * 0.52);
+
+      if (trackingPx > 0) {
+        const chars = [...text];
+        const widths = chars.map(ch => g.measureText(ch).width);
+        const total = widths.reduce((a, b) => a + b, 0) + trackingPx * (chars.length - 1);
+        let x = (c.width - total) * 0.5;
+        for (let i = 0; i < chars.length; i++) {
+          g.fillText(chars[i], x + widths[i] * 0.5, c.height * 0.52);
+          x += widths[i] + trackingPx;
+        }
+      } else {
+        g.fillText(text, c.width * 0.5, c.height * 0.52);
+      }
 
       const img = g.getImageData(0, 0, c.width, c.height).data;
       const pts = [];
       for (let y = 0; y < c.height; y += 2) {
         for (let x = 0; x < c.width; x += 2) {
-          if (img[(y * c.width + x) * 4 + 3] > 95) {
+          if (img[(y * c.width + x) * 4 + 3] > 110) {
             const nx = (x / c.width - 0.5) * worldW;
             const ny = (0.5 - y / c.height) * worldH + yOffset;
-            pts.push([nx, ny, zDepth]);
+            pts.push([nx, ny]);
           }
         }
       }
-      // Shuffle for even uniform distribution across letters
       for (let i = pts.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         const tmp = pts[i]; pts[i] = pts[j]; pts[j] = tmp;
@@ -1543,21 +1836,18 @@
       for (let i = 0; i < batch.count; i++) {
         const type = batch.meta[i * 4 + 2];
         if (type < 0.5 && mainPts.length > 0) {
-          // Rose particles form luminous 3D "ИНЕССА"
           const p = mainPts[mIdx % mainPts.length];
           mIdx++;
-          out[i * 3]     = p[0] + (Math.random() - 0.5) * 0.008;
-          out[i * 3 + 1] = p[1] + (Math.random() - 0.5) * 0.008;
-          out[i * 3 + 2] = (Math.random() - 0.5) * 0.095;
+          out[i * 3]     = p[0] + (Math.random() - 0.5) * 0.007;
+          out[i * 3 + 1] = p[1] + (Math.random() - 0.5) * 0.007;
+          out[i * 3 + 2] = (Math.random() - 0.5) * 0.090;
         } else if (type > 2.5 && type < 3.5 && subPts.length > 0) {
-          // Silver bow particles form crisp pearl "for my princessa ♥"
           const p = subPts[sIdx % subPts.length];
           sIdx++;
-          out[i * 3]     = p[0] + (Math.random() - 0.5) * 0.005;
-          out[i * 3 + 1] = p[1] + (Math.random() - 0.5) * 0.005;
-          out[i * 3 + 2] = (Math.random() - 0.5) * 0.045;
+          out[i * 3]     = p[0] + (Math.random() - 0.5) * 0.003;
+          out[i * 3 + 1] = p[1] + (Math.random() - 0.5) * 0.003;
+          out[i * 3 + 2] = (Math.random() - 0.5) * 0.032;
         } else {
-          // Leaves, baby's breath & tulle form a delicate 3D orbiting starry nebula ring
           const ang = Math.random() * Math.PI * 2;
           const r = 0.72 + Math.pow(Math.random(), 0.7) * 0.65;
           const elev = (Math.random() - 0.5) * 0.95;
@@ -1567,6 +1857,28 @@
         }
       }
       return out;
+    }
+
+    function uploadMesh(m) {
+      const mk = arr => {
+        const b = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, b);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+        return b;
+      };
+      const ib = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(m.idx), gl.STATIC_DRAW);
+      return {
+        pos: mk(m.pos),
+        bud: mk(m.bud),
+        norm: mk(m.norm),
+        budNorm: mk(m.budNorm),
+        uv: mk(m.uv),
+        meta: mk(m.meta),
+        ib,
+        idxCount: m.idx.length
+      };
     }
 
     function uploadBatch(batch, morphArr) {
@@ -1591,33 +1903,49 @@
     function computeMorphBuffers() {
       const mainPts = sampleTextTargets(
         CONFIG.morphMain,
-        'italic 500 158px "Cormorant Garamond", Georgia, serif',
-        0.11, 1.88, 0.52, 0.0
+        'italic 500 174px "Cormorant Garamond", Georgia, serif',
+        0.12, 1.92, 0.54, 4
       );
       const subPts = sampleTextTargets(
         CONFIG.morphSub,
-        '300 54px "JetBrains Mono", Menlo, Georgia, sans-serif',
-        -0.25, 1.50, 0.36, 0.0
+        '300 48px "JetBrains Mono", Menlo, sans-serif',
+        -0.26, 1.62, 0.36, 7
       );
       return {
-        solidMorph: buildMorphArray(solidBatch, mainPts, subPts),
-        tulleMorph: buildMorphArray(tulleBatch, mainPts, subPts)
+        foliageMorph: buildMorphArray(foliageBatch, mainPts, subPts),
+        dustMorph: buildMorphArray(dustBatch, mainPts, subPts)
       };
     }
 
-    const initMorph = computeMorphBuffers();
-    const solidGPU = uploadBatch(solidBatch, initMorph.solidMorph);
-    const tulleGPU = uploadBatch(tulleBatch, initMorph.tulleMorph);
+    const velvetGPU  = uploadMesh(velvetMesh);
+    const initMorph  = computeMorphBuffers();
+    const foliageGPU = uploadBatch(foliageBatch, initMorph.foliageMorph);
+    const dustGPU    = uploadBatch(dustBatch, initMorph.dustMorph);
 
-    // Upgrade morph typography once Cormorant Garamond webfont finishes loading
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
         const up = computeMorphBuffers();
-        gl.bindBuffer(gl.ARRAY_BUFFER, solidGPU.morph);
-        gl.bufferData(gl.ARRAY_BUFFER, up.solidMorph, gl.STATIC_DRAW);
-        gl.bindBuffer(gl.ARRAY_BUFFER, tulleGPU.morph);
-        gl.bufferData(gl.ARRAY_BUFFER, up.tulleMorph, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, foliageGPU.morph);
+        gl.bufferData(gl.ARRAY_BUFFER, up.foliageMorph, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, dustGPU.morph);
+        gl.bufferData(gl.ARRAY_BUFFER, up.dustMorph, gl.STATIC_DRAW);
       });
+    }
+
+    function drawVelvetMesh(gpu) {
+      const bind = (buf, attr, size) => {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.enableVertexAttribArray(attr);
+        gl.vertexAttribPointer(attr, size, gl.FLOAT, false, 0, 0);
+      };
+      bind(gpu.pos, vLoc.aPos, 3);
+      bind(gpu.bud, vLoc.aBudPos, 3);
+      bind(gpu.norm, vLoc.aNorm, 3);
+      bind(gpu.budNorm, vLoc.aBudNorm, 3);
+      bind(gpu.uv, vLoc.aUV, 2);
+      bind(gpu.meta, vLoc.aMeta, 4);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gpu.ib);
+      gl.drawElements(gl.TRIANGLES, gpu.idxCount, gl.UNSIGNED_SHORT, 0);
     }
 
     function bindParticleBatch(gpu) {
@@ -1696,7 +2024,7 @@
     }
 
     // =========================================================
-    // 2D OVERLAY: DRIFTING VIDEO PETALS & HANGING TAG
+    // 2D OVERLAY: DRIFTING PETALS & HANGING TAG
     // =========================================================
     const floatingPetals = Array.from({ length: 22 }, () => ({
       x: Math.random(),
@@ -1732,7 +2060,6 @@
       uiCtx.clearRect(0, 0, W, H);
       const theme = THEMES[currentTheme];
 
-      // 1) Soft drifting dark-pink rose petals (matching the video's ambient drift)
       for (const p of floatingPetals) {
         p.y += p.vy;
         p.x += p.vx + Math.sin(elapsed * 0.85 + p.phase) * 0.00014;
@@ -1744,7 +2071,7 @@
         uiCtx.save();
         uiCtx.translate(p.x * W, p.y * H);
         uiCtx.rotate(p.rot);
-        uiCtx.globalAlpha = p.alpha * (1.0 - focusMix * 0.5) * (1.0 - morphVal * 0.7);
+        uiCtx.globalAlpha = p.alpha * (1.0 - focusMix * 0.55) * (1.0 - morphVal * 0.72);
         uiCtx.fillStyle = theme.petal[p.shade];
         uiCtx.beginPath();
         uiCtx.moveTo(0, -p.size * 0.5);
@@ -1754,13 +2081,11 @@
         uiCtx.restore();
       }
 
-      // 2) Live 2D screen positions of all 7 roses for tap detection
       roseScreenCoords = ROSES_SPEC.map((r, idx) => {
         const pt = projectToScreen(mvp, r.x, r.y, r.z);
         return pt ? { idx, x: pt.x, y: pt.y, w: pt.w } : null;
       });
 
-      // 3) Hanging ribbon tag ("for my princessa Inessa") — authentic video styling
       const tagAlpha = Math.max(0, Math.min(1, (elapsed - 1.8) / 0.85))
         * (1.0 - focusMix * 0.95)
         * (1.0 - morphVal * 0.98);
@@ -1789,7 +2114,6 @@
           uiCtx.save();
           uiCtx.globalAlpha = tagAlpha;
 
-          // Thin dotted string from bow knot to tag eyelet
           uiCtx.strokeStyle = "rgba(255, 228, 240, 0.62)";
           uiCtx.lineWidth = 1.0;
           uiCtx.setLineDash([2.2, 3.0]);
@@ -1799,7 +2123,6 @@
           uiCtx.stroke();
           uiCtx.setLineDash([]);
 
-          // Crisp dark bordered tag card
           uiCtx.translate(ax, ay);
           uiCtx.rotate(angle);
 
@@ -1810,13 +2133,11 @@
           uiCtx.fill();
           uiCtx.stroke();
 
-          // Eyelet dot
           uiCtx.fillStyle = "rgba(255, 234, 244, 0.90)";
           uiCtx.beginPath();
           uiCtx.arc(2.5, 0, 1.8, 0, Math.PI * 2);
           uiCtx.fill();
 
-          // Tag text
           uiCtx.fillStyle = "rgba(255, 244, 249, 0.96)";
           uiCtx.textAlign = "left";
           uiCtx.textBaseline = "middle";
@@ -1881,6 +2202,7 @@
         btnMorph.classList.add("active");
         btnMorph.textContent = "bouquet";
         topMsgEl.classList.add("hidden");
+        signatureBlock.classList.remove("hidden");
         hintTextEl.style.opacity = "0";
         AudioEngine.chime(6);
       } else {
@@ -1908,12 +2230,13 @@
       targetPivotX = r.x;
       targetPivotY = r.y + 0.03;
       targetPivotZ = r.z;
-      targetZoom = r.hero ? 2.45 : 2.85;
+      // Balanced photographic macro framing (shows full sculpted rose cleanly)
+      targetZoom = r.hero ? 2.15 : 2.40;
       targetRotY = shortestAngleTarget(rotY, r.viewRotY);
       targetRotX = r.viewRotX;
 
       topMsgEl.classList.add("hidden");
-      signatureBlock.classList.add("dimmed");
+      signatureBlock.classList.add("hidden");
       hintTextEl.style.opacity = "0";
 
       lyricEyebrow.textContent = `rose ${String(idx + 1).padStart(2, "0")} · for inessa`;
@@ -1940,7 +2263,7 @@
         autoSpin = true;
         topMsgEl.classList.remove("hidden");
       }
-      signatureBlock.classList.remove("dimmed");
+      signatureBlock.classList.remove("hidden");
       roseLyricEl.classList.remove("visible");
       btnExplore.textContent = "explore";
       btnExplore.classList.remove("active");
@@ -1972,30 +2295,24 @@
     }
 
     // =========================================================
-    // MAIN 60 FPS RENDER LOOP (CRISP BEADS + OPTICAL BLOOM)
+    // MAIN 60 FPS RENDER LOOP (VELVET BASE + FINE STARDUST + BLOOM)
     // =========================================================
     function render(now) {
       const elapsed = (now - startTime) / 1000;
       const theme = THEMES[currentTheme];
 
-      // Video-authentic opening: starts macro-zoomed on the blooming center rose (00:00),
-      // then smoothly pulls back (1.4s -> 3.4s) to reveal the full bouquet
       const introT = Math.min(1.0, Math.max(0.0, (elapsed - 1.35) / 2.15));
       const introEase = 1.0 - Math.pow(1.0 - introT, 3.0);
-      const introZoom = 2.45 - introEase * 1.45;
-      const introShiftY = (1.0 - introEase) * 0.42;
+      const introZoom = 2.30 - introEase * 1.30;
+      const introShiftY = (1.0 - introEase) * 0.40;
 
       if (autoSpin && selectedRose === -1 && morphTarget < 0.5) {
         targetRotY += 0.0024;
       } else if (!isDragging) {
-        if (morphTarget > 0.5) {
-          // Gentle subtle 3D sway while showing "ИНЕССА"
-          targetRotY += velY;
-          targetRotX = Math.max(-0.45, Math.min(0.45, targetRotX + velX));
-        } else {
-          targetRotY += velY;
-          targetRotX = Math.max(-0.58, Math.min(0.68, targetRotX + velX));
-        }
+        targetRotY += velY;
+        const xMin = morphTarget > 0.5 ? -0.42 : -0.58;
+        const xMax = morphTarget > 0.5 ?  0.42 :  0.68;
+        targetRotX = Math.max(xMin, Math.min(xMax, targetRotX + velX));
         velY *= 0.91;
         velX *= 0.91;
       }
@@ -2030,7 +2347,7 @@
         rotMat4[8], rotMat4[9], rotMat4[10]
       ]);
 
-      // ---- PASS 1: Render 80,000+ crisp micro-beads to sceneFBO (or screen fallback) ----
+      // ---- PASS 1: Scene FBO ----
       if (usePostBloom) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFBO.fb);
         gl.viewport(0, 0, sceneFBO.w, sceneFBO.h);
@@ -2042,6 +2359,40 @@
       }
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
+      gl.enable(gl.DEPTH_TEST);
+      gl.disable(gl.CULL_FACE);
+
+      // 1A. Smooth Silky Velvet Rose & Satin Bow Base (dissolves cleanly during morph)
+      if (morphVal < 0.45) {
+        gl.useProgram(velvetProg);
+        gl.uniformMatrix4fv(vLoc.uMV, false, mv);
+        gl.uniformMatrix4fv(vLoc.uProj, false, proj);
+        gl.uniformMatrix3fv(vLoc.uNormMat, false, rotMat3);
+        gl.uniform1f(vLoc.uTime, elapsed);
+        gl.uniform1f(vLoc.uMorph, morphVal);
+        gl.uniform1f(vLoc.uSelectedRose, lastSelectedRose);
+        gl.uniform1f(vLoc.uFocusMix, focusMix);
+        gl.uniform3fv(vLoc.uS0, theme.s0);
+        gl.uniform3fv(vLoc.uS1, theme.s1);
+        gl.uniform3fv(vLoc.uS2, theme.s2);
+        gl.uniform3fv(vLoc.uS3, theme.s3);
+        gl.uniform3fv(vLoc.uS4, theme.s4);
+
+        gl.enable(gl.POLYGON_OFFSET_FILL);
+        gl.polygonOffset(1.8, 1.8);
+        if (morphVal < 0.02) {
+          gl.disable(gl.BLEND);
+          gl.depthMask(true);
+        } else {
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.depthMask(false);
+        }
+        drawVelvetMesh(velvetGPU);
+        gl.disable(gl.POLYGON_OFFSET_FILL);
+      }
+
+      // 1B. Foliage + Fine Luminous Diamond Stardust Particles
       gl.useProgram(particleProg);
       gl.uniformMatrix4fv(pLoc.uMV, false, mv);
       gl.uniformMatrix4fv(pLoc.uProj, false, proj);
@@ -2058,27 +2409,26 @@
       gl.uniform3fv(pLoc.uS3, theme.s3);
       gl.uniform3fv(pLoc.uS4, theme.s4);
 
-      gl.enable(gl.DEPTH_TEST);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-      // Solid roses, leaves, gypsophila, silver bow (full Z-buffer crispness)
-      gl.depthMask(morphVal < 0.35);
-      bindParticleBatch(solidGPU);
-      gl.drawArrays(gl.POINTS, 0, solidGPU.count);
+      // Emerald leaves & stems (depth-writing)
+      gl.depthMask(morphVal < 0.25);
+      bindParticleBatch(foliageGPU);
+      gl.drawArrays(gl.POINTS, 0, foliageGPU.count);
 
-      // Translucent silver diamond-mesh tulle
+      // Fine sparkling stardust on petals, bow shimmer, starry gypsophila & silver tulle
+      // (depth-tested against velvet petals so back layers stay cleanly occluded!)
       gl.depthMask(false);
-      bindParticleBatch(tulleGPU);
-      gl.drawArrays(gl.POINTS, 0, tulleGPU.count);
+      bindParticleBatch(dustGPU);
+      gl.drawArrays(gl.POINTS, 0, dustGPU.count);
       gl.depthMask(true);
 
-      // ---- PASS 2-5: Real Optical Half-Res Separable Gaussian Bloom ----
+      // ---- PASS 2-5: Real Optical Separable Gaussian Bloom ----
       if (usePostBloom) {
         gl.disable(gl.DEPTH_TEST);
         gl.disable(gl.BLEND);
 
-        // Pass 2: Extract bright luminous highlights -> bloomFBO_A
         gl.bindFramebuffer(gl.FRAMEBUFFER, bloomFBO_A.fb);
         gl.viewport(0, 0, bloomFBO_A.w, bloomFBO_A.h);
         gl.useProgram(brightProg);
@@ -2087,7 +2437,6 @@
         gl.uniform1i(gl.getUniformLocation(brightProg, "uTex"), 0);
         drawFullscreenQuad(brightProg);
 
-        // Pass 3: Horizontal Gaussian Blur -> bloomFBO_B
         gl.bindFramebuffer(gl.FRAMEBUFFER, bloomFBO_B.fb);
         gl.useProgram(blurProg);
         gl.bindTexture(gl.TEXTURE_2D, bloomFBO_A.tex);
@@ -2095,24 +2444,21 @@
         gl.uniform2f(gl.getUniformLocation(blurProg, "uDir"), 1.65 / bloomFBO_A.w, 0.0);
         drawFullscreenQuad(blurProg);
 
-        // Pass 4: Vertical Gaussian Blur -> bloomFBO_A
         gl.bindFramebuffer(gl.FRAMEBUFFER, bloomFBO_A.fb);
         gl.bindTexture(gl.TEXTURE_2D, bloomFBO_B.tex);
         gl.uniform2f(gl.getUniformLocation(blurProg, "uDir"), 0.0, 1.65 / bloomFBO_A.h);
         drawFullscreenQuad(blurProg);
 
-        // Second subtle wider pass for silky video-like halo
         gl.bindFramebuffer(gl.FRAMEBUFFER, bloomFBO_B.fb);
         gl.bindTexture(gl.TEXTURE_2D, bloomFBO_A.tex);
-        gl.uniform2f(gl.getUniformLocation(blurProg, "uDir"), 2.4 / bloomFBO_A.w, 0.0);
+        gl.uniform2f(gl.getUniformLocation(blurProg, "uDir"), 2.35 / bloomFBO_A.w, 0.0);
         drawFullscreenQuad(blurProg);
 
         gl.bindFramebuffer(gl.FRAMEBUFFER, bloomFBO_A.fb);
         gl.bindTexture(gl.TEXTURE_2D, bloomFBO_B.tex);
-        gl.uniform2f(gl.getUniformLocation(blurProg, "uDir"), 0.0, 2.4 / bloomFBO_A.h);
+        gl.uniform2f(gl.getUniformLocation(blurProg, "uDir"), 0.0, 2.35 / bloomFBO_A.h);
         drawFullscreenQuad(blurProg);
 
-        // Pass 5: Composite Crisp Scene + Silky Bloom -> Screen
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.viewport(0, 0, glCanvas.width, glCanvas.height);
         gl.useProgram(compProg);
@@ -2125,9 +2471,8 @@
         gl.bindTexture(gl.TEXTURE_2D, bloomFBO_A.tex);
         gl.uniform1i(gl.getUniformLocation(compProg, "uBloom"), 1);
 
-        // Gently swells radiance once all 7 roses bloom (just like 00:11–00:14)
-        const bloomPulse = 0.56 + 0.14 * Math.min(1.0, Math.max(0.0, (elapsed - 7.5) / 2.2))
-          + Math.sin(elapsed * 1.4) * 0.04 + morphVal * 0.18;
+        const bloomPulse = 0.52 + 0.14 * Math.min(1.0, Math.max(0.0, (elapsed - 7.5) / 2.2))
+          + Math.sin(elapsed * 1.4) * 0.04 + morphVal * 0.16;
 
         gl.uniform3fv(gl.getUniformLocation(compProg, "uBgInner"), theme.bgInner);
         gl.uniform3fv(gl.getUniformLocation(compProg, "uBgOuter"), theme.bgOuter);
@@ -2168,7 +2513,6 @@
       const isDoubleTap = (now - lastTapTime) < 310;
       lastTapTime = now;
 
-      // Double-tap anywhere toggles the 3D "ИНЕССА" stardust morph!
       if (isDoubleTap) {
         setMorphMode(morphTarget < 0.5);
         return;
@@ -2223,8 +2567,8 @@
     glCanvas.addEventListener("wheel", e => {
       e.preventDefault();
       if (morphTarget > 0.5) return;
-      targetZoom = Math.max(0.76, Math.min(3.2, targetZoom - e.deltaY * 0.0014));
-      if (targetZoom > 1.75 && selectedRose === -1) {
+      targetZoom = Math.max(0.76, Math.min(3.0, targetZoom - e.deltaY * 0.0014));
+      if (targetZoom > 1.72 && selectedRose === -1) {
         const c = findClosestRose(W * 0.5, H * 0.48, Math.min(W, H) * 0.45);
         focusRose(c >= 0 ? c : 0);
       } else if (targetZoom < 1.35 && selectedRose >= 0) {
@@ -2266,8 +2610,8 @@
           e.touches[0].clientX - e.touches[1].clientX,
           e.touches[0].clientY - e.touches[1].clientY
         );
-        const nextZ = Math.max(0.76, Math.min(3.2, pinchZoom0 * (dist / pinchDist0)));
-        if (nextZ > 1.75 && selectedRose === -1) {
+        const nextZ = Math.max(0.76, Math.min(3.0, pinchZoom0 * (dist / pinchDist0)));
+        if (nextZ > 1.72 && selectedRose === -1) {
           const c = findClosestRose(W * 0.5, H * 0.48, Math.min(W, H) * 0.45);
           focusRose(c >= 0 ? c : 0);
         } else if (nextZ < 1.38 && selectedRose >= 0) {
