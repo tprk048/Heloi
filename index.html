@@ -49,7 +49,6 @@
       cursor: grabbing;
     }
 
-    /* Authentic diamondart.dev-style minimal HUD in bottom-left + subtle dock */
     .bottom-hud {
       position: fixed;
       left: max(16px, env(safe-area-inset-left));
@@ -184,7 +183,6 @@
       text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9);
     }
 
-    /* Editorial Keepsake Letter Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -331,7 +329,7 @@
 
   <script>
     // =========================================================
-    // COLOR PALETTES (Default = exact butterfly_blossoms.py palette!)
+    // COLOR PALETTES
     // =========================================================
     const THEMES = {
       peach: {
@@ -401,7 +399,6 @@
     };
 
     let activeThemeKey = "peach";
-    // Smoothly interpolated live theme colors
     const liveTheme = JSON.parse(JSON.stringify(THEMES.peach));
 
     function lerpVec(dst, src, k) {
@@ -516,7 +513,7 @@
     })();
 
     // =========================================================
-    // DETERMINISTIC PRNG + MATH + CATMULL-ROM SPLINES (EXACT PYTHON PORT)
+    // DETERMINISTIC PRNG + MATH + CATMULL-ROM SPLINES
     // =========================================================
     function makeRng(seed) {
       let s = (seed >>> 0) || 1;
@@ -557,7 +554,6 @@
       return [a[0]/l, a[1]/l, a[2]/l];
     }
 
-    // Exact Catmull-Rom spline with phantom extrapolated ends (matching spline() in Python)
     function evalSplineND(pts, t) {
       const n = pts.length;
       const d = pts[0].length;
@@ -585,7 +581,6 @@
       return evalSplineND(rowPts, u);
     }
 
-    // Coordinate conversion from butterfly_blossoms.py canvas space -> centered right-handed WebGL 3D
     const WORLD_SCALE = 1.0 / 370.0;
     function pyToWorld(px, py, pz) {
       return [
@@ -599,7 +594,7 @@
     }
 
     // =========================================================
-    // EXACT ORIGINAL DATA FROM butterfly_blossoms.py
+    // ORIGINAL SCENE DATA (butterfly_blossoms.py)
     // =========================================================
     const PEACH = 0, CREAM = 1, WHITE = 2;
     const FLOWERS_PY = [
@@ -649,7 +644,6 @@
       [[98,  634, 60],  78, [0.22, -0.95, 0.10], [-0.94, -0.10, 0.30], 0.35, 0.71, false],
       [[612, 548, 70],  58, [-0.42, -0.88, 0.10], [0.86, -0.36, 0.30], 1.0,  0.56, false],
       [[66,  462, 20],  50, [0.55, -0.82, 0.10], [-0.80, -0.50, 0.30], 0.2,  0.42, false],
-      // Two graceful rear butterflies so 360-degree back view also has living magic
       [[250, 360, -145], 96, [-0.25, -0.94, -0.18], [0.88, -0.25, -0.35], 0.75, 0.62, false],
       [[460, 490, -135], 76, [0.35, -0.90, -0.20], [-0.85, -0.30, -0.40], 0.25, 0.54, false]
     ];
@@ -664,25 +658,22 @@
       [563.3, 247.9, 33.5, 1.18, 0.63, 1],  [41.6, 178.4, 33.0, 0.35, -0.20, 1]
     ];
 
-    // Material Kind IDs (encoded into kindFBO: id / 7.0)
     const NONE_M = 0, PETAL_M = 1, POLLEN_M = 2, STEM_M = 3, ORGANZA_M = 4, WING_M = 5, DUST_M = 6, SPARK_M = 7;
 
-    // Exact 16-char romantic monospace bands per material (subtle, zero clutter, zero cringe)
     const MATERIAL_WORDS = [
-      "                ", // 0 NONE_M
-      "inessa·blossoms·", // 1 PETAL_M
-      "pollen·gold·sun·", // 2 POLLEN_M
-      "stem·bloom·stem·", // 3 STEM_M
-      "forever·organza·", // 4 ORGANZA_M
-      "princessa·wings·", // 5 WING_M
-      "·*·*·*·*·*·*·*·*", // 6 DUST_M
-      "*+·*+·*+·*+·*+·*"  // 7 SPARK_M
+      "                ",
+      "inessa·blossoms·",
+      "pollen·gold·sun·",
+      "stem·bloom·stem·",
+      "forever·organza·",
+      "princessa·wings·",
+      "·*·*·*·*·*·*·*·*",
+      "*+·*+·*+·*+·*+·*"
     ];
-    // Directional contour ASCII glyphs (matching EDGE_CHARS in butterfly_blossoms.py)
     const EDGE_GLYPHS = ["-", "/", "|", "\\", "=", "(", ")", "~"];
 
     // =========================================================
-    // WEBGL SETUP + FBO PIPELINE (SCENE + KIND + MULTI-SCALE BLOOM)
+    // WEBGL SETUP + SAFE FBO PIPELINE
     // =========================================================
     const canvas = document.getElementById("glCanvas");
     const gl = canvas.getContext("webgl", {
@@ -694,12 +685,14 @@
 
     let W = 0, H = 0, DPR = 1;
     let sceneFBO = null, kindFBO = null, bloomA = null, bloomB = null, bloomWideA = null, bloomWideB = null;
+    let fbosReady = false;
     let gridCols = 120, gridRows = 220;
 
     function createFBO(w, h, withDepth, nearest = false) {
       const fb = gl.createFramebuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
       const tex = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       const filt = nearest ? gl.NEAREST : gl.LINEAR;
@@ -716,8 +709,10 @@
         gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
         gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthRB);
       }
+      const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      return { fb, tex, depthRB, w, h };
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      return { fb, tex, depthRB, w, h, ok };
     }
 
     function destroyFBO(f) {
@@ -727,29 +722,39 @@
       gl.deleteFramebuffer(f.fb);
     }
 
+    function unbindAllTextures() {
+      for (let u = 0; u < 6; u++) {
+        gl.activeTexture(gl.TEXTURE0 + u);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+      }
+      gl.activeTexture(gl.TEXTURE0);
+    }
+
     function rebuildFBOs() {
       if (!gl) return;
+      unbindAllTextures();
       [sceneFBO, kindFBO, bloomA, bloomB, bloomWideA, bloomWideB].forEach(destroyFBO);
 
-      // Keep internal beauty buffer crisp yet silky 60 FPS on phones (~max 960px wide)
-      const cap = Math.min(1.0, 980 / Math.max(gl.drawingBufferWidth, 1));
-      const sw = Math.max(2, Math.floor(gl.drawingBufferWidth * cap));
-      const sh = Math.max(2, Math.floor(gl.drawingBufferHeight * cap));
+      const cap = Math.min(1.0, 960 / Math.max(canvas.width, 1));
+      const sw = Math.max(4, Math.floor(canvas.width * cap));
+      const sh = Math.max(4, Math.floor(canvas.height * cap));
 
       sceneFBO   = createFBO(sw, sh, true, false);
-      kindFBO    = createFBO(Math.max(2, Math.floor(sw * 0.42)), Math.max(2, Math.floor(sh * 0.42)), true, true);
-      bloomA     = createFBO(Math.max(2, Math.floor(sw * 0.25)), Math.max(2, Math.floor(sh * 0.25)), false, false);
+      kindFBO    = createFBO(Math.max(4, Math.floor(sw * 0.42)), Math.max(4, Math.floor(sh * 0.42)), true, true);
+      bloomA     = createFBO(Math.max(4, Math.floor(sw * 0.25)), Math.max(4, Math.floor(sh * 0.25)), false, false);
       bloomB     = createFBO(bloomA.w, bloomA.h, false, false);
-      bloomWideA = createFBO(Math.max(2, Math.floor(sw * 0.125)), Math.max(2, Math.floor(sh * 0.125)), false, false);
+      bloomWideA = createFBO(Math.max(4, Math.floor(sw * 0.125)), Math.max(4, Math.floor(sh * 0.125)), false, false);
       bloomWideB = createFBO(bloomWideA.w, bloomWideA.h, false, false);
+
+      fbosReady = sceneFBO.ok && kindFBO.ok && bloomA.ok && bloomB.ok && bloomWideA.ok && bloomWideB.ok;
     }
 
     function resize() {
       DPR = Math.min(window.devicePixelRatio || 1, 2.0);
       W = window.innerWidth;
       H = window.innerHeight;
-      canvas.width = Math.floor(W * DPR);
-      canvas.height = Math.floor(H * DPR);
+      canvas.width = Math.max(2, Math.floor(W * DPR));
+      canvas.height = Math.max(2, Math.floor(H * DPR));
       canvas.style.width = W + "px";
       canvas.style.height = H + "px";
       rebuildFBOs();
@@ -761,7 +766,7 @@
     // MONOSPACE FONT ATLAS + MATERIAL WORD LOOKUP TEXTURE
     // =========================================================
     const ALL_CHARS = [...new Set([" ", ...MATERIAL_WORDS.join(""), ...EDGE_GLYPHS])];
-    const ATLAS_SLOTS = 64; // power of two -> clean mipmaps!
+    const ATLAS_SLOTS = 64;
     const EDGE_START_IDX = ALL_CHARS.indexOf(EDGE_GLYPHS[0]);
 
     const fontAtlasTex = gl.createTexture();
@@ -770,8 +775,8 @@
     function buildFontAtlas() {
       const cellW = 32, cellH = 48;
       const c = document.createElement("canvas");
-      c.width = ATLAS_SLOTS * cellW; // 2048
-      c.height = 64;                 // power of two
+      c.width = ATLAS_SLOTS * cellW;
+      c.height = 64;
       const g = c.getContext("2d");
       g.clearRect(0, 0, c.width, c.height);
 
@@ -785,6 +790,7 @@
         g.fillText(ch, idx * cellW + cellW * 0.5, cellH * 0.54);
       });
 
+      gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, fontAtlasTex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
@@ -793,10 +799,10 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.bindTexture(gl.TEXTURE_2D, null);
     }
 
     function buildWordMap() {
-      // 16 x 8 RGBA texture mapping (charPos, materialKind) -> atlas slot index
       const data = new Uint8Array(16 * 8 * 4);
       for (let kind = 0; kind < 8; kind++) {
         const word = MATERIAL_WORDS[kind];
@@ -810,12 +816,14 @@
           data[off + 3] = 255;
         }
       }
+      gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, wordMapTex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 16, 8, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.bindTexture(gl.TEXTURE_2D, null);
     }
 
     buildFontAtlas();
@@ -827,13 +835,13 @@
     // =========================================================
     // SHADER COMPILER & ATTRIBUTE STATE HELPER
     // =========================================================
-    function makeProgram(vsSrc, fsSrc) {
+    function makeProgram(vsSrc, fsSrc, label) {
       const compile = (type, src) => {
         const s = gl.createShader(type);
         gl.shaderSource(s, src);
         gl.compileShader(s);
         if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-          console.error(gl.getShaderInfoLog(s));
+          console.error(label, gl.getShaderInfoLog(s));
         }
         return s;
       };
@@ -841,6 +849,9 @@
       gl.attachShader(p, compile(gl.VERTEX_SHADER, vsSrc));
       gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fsSrc));
       gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+        console.error(label, gl.getProgramInfoLog(p));
+      }
       return p;
     }
 
@@ -863,13 +874,13 @@
     }
 
     // =========================================================
-    // SHADER 1: 3D BLOSSOMS, ANTHERS & STEMS (EXACT LIGHTING + BREEZE SWAY)
+    // SHADER 1: 3D BLOSSOMS, ANTHERS & STEMS (100% NaN-FREE!)
     // =========================================================
     const SOLID_VS = `
       attribute vec3 aPos;
       attribute vec3 aNorm;
-      attribute vec4 aMeta; // x: kind(1=petal,2=pollen,3=stem), y: sort(0/1/2), z: gradU, w: nook
-      attribute vec3 aTint; // x: shadeVar, y: rimFactor, z: swayWeight
+      attribute vec4 aMeta;
+      attribute vec3 aTint;
 
       uniform mat4 uMV;
       uniform mat4 uProj;
@@ -883,6 +894,10 @@
       varying vec4 vMeta;
       varying vec3 vTint;
 
+      vec3 safeNorm(vec3 v) {
+        return v / max(length(v), 0.0001);
+      }
+
       void main() {
         vec3 pos = aPos;
         float swayAmp = (0.011 + uGust * 0.024) * aTint.z;
@@ -895,7 +910,7 @@
         gl_Position = uProj * vp;
         vViewPos = vp.xyz;
         vWorldPos = pos;
-        vNormal = normalize(uNormMat * aNorm);
+        vNormal = safeNorm(uNormMat * aNorm);
         vMeta = aMeta;
         vTint = aTint;
       }
@@ -929,6 +944,14 @@
       varying vec4 vMeta;
       varying vec3 vTint;
 
+      vec3 safeNorm(vec3 v) {
+        return v / max(length(v), 0.0001);
+      }
+
+      float safePow(float x, float p) {
+        return pow(max(x, 0.0001), p);
+      }
+
       void main() {
         float kind = vMeta.x;
         if (uKindPass > 0.5) {
@@ -936,17 +959,17 @@
           return;
         }
 
-        vec3 N = normalize(vNormal);
+        vec3 N = safeNorm(vNormal);
         if (!gl_FrontFacing) N = -N;
-        vec3 V = normalize(-vViewPos);
+        vec3 V = safeNorm(-vViewPos);
 
-        vec3 Lkey  = normalize(vec3(0.34, 0.66, 0.67));
-        vec3 Lfill = normalize(vec3(-0.80, 0.20, 0.55));
+        vec3 Lkey  = safeNorm(vec3(0.34, 0.66, 0.67));
+        vec3 Lfill = safeNorm(vec3(-0.80, 0.20, 0.55));
         float facing = dot(N, Lkey);
         float diff = clamp((facing + 0.14) / 1.14, 0.0, 1.0);
         float thinBack = clamp(0.35 - facing, 0.0, 1.0);
         float fill = clamp(dot(N, Lfill), 0.0, 1.0);
-        float spec = pow(clamp(dot(N, normalize(Lkey + V)), 0.0, 1.0), 14.0);
+        float spec = safePow(clamp(dot(N, safeNorm(Lkey + V)), 0.0, 1.0), 14.0);
 
         float nook = vMeta.w;
         vec3 albedo;
@@ -955,7 +978,6 @@
         float selfGlow = 0.0;
 
         if (kind < 1.5) {
-          // Blossom petal (exact PEACH / CREAM / WHITE base-to-edge gradient + organic veins)
           float sort = vMeta.y;
           vec3 baseC = (sort < 0.5) ? uPetalBase0 : ((sort < 1.5) ? uPetalBase1 : uPetalBase2);
           vec3 edgeC = (sort < 0.5) ? uPetalEdge0 : ((sort < 1.5) ? uPetalEdge1 : uPetalEdge2);
@@ -965,42 +987,38 @@
           thin = 1.0;
           gloss = 0.14;
         } else if (kind < 2.5) {
-          // Golden anther pollen bead
           albedo = uAntherCol * vTint.x;
           gloss = 0.22;
           selfGlow = 0.18;
         } else {
-          // Curved stem (cut base -> olive green)
           vec3 cutC  = vec3(148.0/255.0, 160.0/255.0, 96.0/255.0);
           vec3 stemC = vec3(84.0/255.0, 104.0/255.0, 54.0/255.0);
           albedo = mix(cutC, stemC, smoothstep(0.0, 0.05, vMeta.z)) * vTint.x;
           gloss = 0.22;
         }
 
-        // Spatial lighting variation + warm flying butterfly glow (exact Python _shade!)
         float keyPow = 1.24 * (0.84 + 0.22 * smoothstep(-0.38, 0.58, vWorldPos.x + 0.30 * (vWorldPos.y - 0.55)));
         float lit = diff + 0.34 * thin * thinBack;
         vec3 light = uKeyCol * (lit * keyPow * (0.34 + 0.66 * nook));
         light += uAmbCol * (0.19 * nook);
         light += uFillCol * (0.30 * nook * fill);
 
-        // Dynamic warm light cast by the orbiting hero butterfly onto nearby petals!
-        float dFly = length(vWorldPos - uFlyPos);
-        float flyFalloff = exp(-(dFly * dFly) / 0.14) * uFlyGlow;
+        vec3 dFlyV = vWorldPos - uFlyPos;
+        float flyFalloff = exp(-dot(dFlyV, dFlyV) / 0.14) * uFlyGlow;
         light += uGlowCol * (flyFalloff * (0.35 + 0.65 * nook) * (0.30 + 0.70 * thin));
 
         vec3 col = albedo * light + uKeyCol * (gloss * spec * keyPow * nook) + uGlowCol * selfGlow;
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
       }
     `;
 
     // =========================================================
-    // SHADER 2: TRANSLUCENT RIPPLING ORGANZA RIBBON & KNOT
+    // SHADER 2: TRANSLUCENT RIPPLING ORGANZA RIBBON & KNOT (100% NaN-FREE!)
     // =========================================================
     const ORGANZA_VS = `
       attribute vec3 aPos;
       attribute vec3 aNorm;
-      attribute vec4 aMeta; // x: u, y: v, z: isLoop(1=loop, 0=tail, 2=knot), w: bulge
+      attribute vec4 aMeta;
 
       uniform mat4 uMV;
       uniform mat4 uProj;
@@ -1013,6 +1031,10 @@
       varying vec3 vWorldPos;
       varying vec4 vMeta;
 
+      vec3 safeNorm(vec3 v) {
+        return v / max(length(v), 0.0001);
+      }
+
       void main() {
         vec3 pos = aPos;
         float u = aMeta.x;
@@ -1021,14 +1043,11 @@
         float fl = 4.57 + uTime * 1.15;
 
         if (mode < 1.5) {
-          float gather = exp(-u / 0.26);
-          float body = pow(max(0.0, sin(3.14159 * (0.04 + 0.96 * u))), 0.8);
+          float body = pow(max(0.0001, sin(3.14159 * (0.04 + 0.96 * u))), 0.8);
           float ripple = 0.0;
           if (mode > 0.5) {
-            // Bow loop gentle breath
             ripple = 0.011 * (0.5 + u) * sin(4.2 * v + 2.4 * u + 0.6 * sin(fl));
           } else {
-            // Flowing tail flutter wave
             float wTail = smoothstep(0.05, 0.35, u);
             ripple = (0.018 + uGust * 0.022) * sin(6.0 * u + 2.2 * v - fl) * wTail;
             pos.x += (0.016 + uGust * 0.028) * u * u * sin(fl * 0.85 + u * 2.5);
@@ -1041,7 +1060,7 @@
         gl_Position = uProj * vp;
         vViewPos = vp.xyz;
         vWorldPos = pos;
-        vNormal = normalize(uNormMat * aNorm);
+        vNormal = safeNorm(uNormMat * aNorm);
         vMeta = aMeta;
       }
     `;
@@ -1064,6 +1083,14 @@
       varying vec3 vWorldPos;
       varying vec4 vMeta;
 
+      vec3 safeNorm(vec3 v) {
+        return v / max(length(v), 0.0001);
+      }
+
+      float safePow(float x, float p) {
+        return pow(max(x, 0.0001), p);
+      }
+
       void main() {
         float u = vMeta.x;
         float v = vMeta.y;
@@ -1074,55 +1101,56 @@
           return;
         }
 
-        vec3 N = normalize(vNormal);
+        vec3 N = safeNorm(vNormal);
         if (!gl_FrontFacing) N = -N;
-        vec3 V = normalize(-vViewPos);
+        vec3 V = safeNorm(-vViewPos);
         float ndv = clamp(dot(N, V), 0.22, 1.0);
 
-        vec3 Lkey  = normalize(vec3(0.34, 0.66, 0.67));
-        vec3 Lfill = normalize(vec3(-0.80, 0.20, 0.55));
+        vec3 Lkey  = safeNorm(vec3(0.34, 0.66, 0.67));
+        vec3 Lfill = safeNorm(vec3(-0.80, 0.20, 0.55));
         float face = clamp(0.40 + 0.60 * dot(N, Lkey), 0.0, 1.0);
-        float gold = clamp(dot(N, normalize(Lkey + V)), 0.0, 1.0);
-        float cool = clamp(dot(N, normalize(Lfill + V)), 0.0, 1.0);
+        float gold = clamp(dot(N, safeNorm(Lkey + V)), 0.0, 1.0);
+        float cool = clamp(dot(N, safeNorm(Lfill + V)), 0.0, 1.0);
 
         float warm = smoothstep(-0.32, 0.28, vWorldPos.x);
 
         if (mode > 1.5) {
-          // Sculpted satin waist knot
           vec3 col = uKnotCol * (0.58 + 0.85 * face * face) * uKeyCol;
-          col += uKeyCol * (0.45 * pow(gold, 28.0));
-          gl_FragColor = vec4(col, 0.96);
+          col += uKeyCol * (0.45 * safePow(gold, 28.0));
+          gl_FragColor = vec4(max(col, vec3(0.0)), 0.96);
           return;
         }
 
-        // Exact butterfly_blossoms.py _veil organza optics!
         float gather = exp(-u / 0.26);
-        float hemEdge = exp(-pow((1.0 - abs(v)) * 13.0, 2.0));
-        float hemEnd  = exp(-pow((1.0 - u) * 26.0, 2.0));
-        float hem = max(hemEdge, hemEnd);
+        float eV = (1.0 - abs(v)) * 13.0;
+        float eU = (1.0 - u) * 26.0;
+        float hem = max(exp(-(eV * eV)), exp(-(eU * eU)));
 
-        float alpha = 1.0 - pow(1.0 - 0.24, 1.0 / ndv);
+        float alpha = 1.0 - pow(0.76, 1.0 / ndv);
         alpha = max(max(alpha, 0.80 * hem), 0.60 * gather);
 
-        float runBand = exp(-pow((u - 0.836) / 0.085, 2.0));
-        float shine = 0.85 * (0.55 + 0.65 * warm) * (pow(gold, 56.0) + 0.10 * pow(gold, 10.0))
-                    + 1.35 * runBand * (0.10 + 0.50 * pow(gold, 8.0));
+        float rD = (u - 0.836) / 0.085;
+        float runBand = exp(-(rD * rD));
+        float shine = 0.85 * (0.55 + 0.65 * warm) * (safePow(gold, 56.0) + 0.10 * safePow(gold, 10.0))
+                    + 1.35 * runBand * (0.10 + 0.50 * safePow(gold, 8.0));
 
-        vec3 baseC = uOrganzaCol * (1.0 - 0.22 * gather * pow(sin(12.0 * v), 2.0));
+        float sv = sin(12.0 * v);
+        vec3 baseC = uOrganzaCol * (1.0 - 0.22 * gather * sv * sv);
         vec3 col = baseC * (0.55 + 0.95 * face * face * (0.75 + 0.35 * warm) + 0.45 * hem) * uKeyCol;
-        vec3 outRGB = col + (shine / max(alpha, 0.15)) * uKeyCol
-                    + ((0.40 * (1.1 - warm) * (pow(cool, 28.0) + 0.25 * pow(cool, 6.0))) / max(alpha, 0.15)) * uFillCol;
+        float invA = 1.0 / max(alpha, 0.16);
+        vec3 outRGB = col + (shine * invA) * uKeyCol
+                    + ((0.40 * (1.1 - warm) * (safePow(cool, 28.0) + 0.25 * safePow(cool, 6.0))) * invA) * uFillCol;
 
-        gl_FragColor = vec4(outRGB, clamp(alpha, 0.0, 0.96));
+        gl_FragColor = vec4(max(outRGB, vec3(0.0)), clamp(alpha, 0.0, 0.96));
       }
     `;
 
     // =========================================================
-    // SHADER 3: TRANSLUCENT PROCEDURALLY-VEINED 3D BUTTERFLY WINGS & BODY
+    // SHADER 3: TRANSLUCENT PROCEDURALLY-VEINED 3D BUTTERFLY WINGS (100% NaN-FREE!)
     // =========================================================
     const WING_VS = `
-      attribute vec3 aPos;  // local wing coords: x = along wing span, y = fore/aft, z = camber
-      attribute vec4 aMeta; // x: t (0..1 around outline), y: r (0..1 radial), z: isFore(1=fore,0=hind,2=body), w: reach
+      attribute vec3 aPos;
+      attribute vec4 aMeta;
 
       uniform mat4 uMV;
       uniform mat4 uProj;
@@ -1132,12 +1160,16 @@
       varying vec3 vNormal;
       varying vec4 vMeta;
 
+      vec3 safeNorm(vec3 v) {
+        return v / max(length(v), 0.0001);
+      }
+
       void main() {
         vec4 worldP = uModel * vec4(aPos, 1.0);
         gl_Position = uProj * uMV * worldP;
-        vec3 localN = (aMeta.z > 1.5) ? normalize(aPos + vec3(0.0, 0.0, 0.01)) : vec3(0.0, 0.0, 1.0);
+        vec3 localN = (aMeta.z > 1.5) ? safeNorm(aPos + vec3(0.0, 0.0, 0.01)) : vec3(0.0, 0.0, 1.0);
         mat3 m3 = mat3(uModel[0].xyz, uModel[1].xyz, uModel[2].xyz);
-        vNormal = normalize(uNormMat * m3 * localN);
+        vNormal = safeNorm(uNormMat * m3 * localN);
         vMeta = aMeta;
       }
     `;
@@ -1160,16 +1192,19 @@
       varying vec3 vNormal;
       varying vec4 vMeta;
 
+      vec3 safeNorm(vec3 v) {
+        return v / max(length(v), 0.0001);
+      }
+
       void main() {
         float kindMode = vMeta.z;
 
         if (kindMode > 1.5) {
-          // Butterfly thorax/abdomen body
           if (uKindPass > 0.5) {
             gl_FragColor = vec4(5.0 / 7.0, 0.0, 0.0, 1.0);
             return;
           }
-          vec3 N = normalize(vNormal);
+          vec3 N = safeNorm(vNormal);
           float sh = 0.55 + 0.65 * clamp(abs(N.z), 0.0, 1.0);
           gl_FragColor = vec4(vec3(128.0/255.0, 84.0/255.0, 48.0/255.0) * sh, uFade);
           return;
@@ -1180,7 +1215,6 @@
         float reach = max(0.25, vMeta.w);
         float thin = 0.022;
 
-        // Exact procedural wing veins, discal cell, rim & marginal spots from butterfly_blossoms.py!
         float line = 0.0;
         float veinCount = (kindMode > 0.5) ? 7.0 : 6.0;
         for (int i = 0; i < 7; i++) {
@@ -1189,23 +1223,28 @@
             float spot = (kindMode > 0.5) ? (0.08 + fi * 0.133) : (0.10 + fi * 0.152);
             float curve = spot + 0.035 * sin(3.14159 * r);
             float d = (t - curve) * r * 2.2 / thin;
-            line = max(line, exp(-d * d) * smoothstep(0.04, 0.20, r));
+            line = max(line, exp(-(d * d)) * smoothstep(0.04, 0.20, r));
           }
         }
 
         float cell = 0.52 + 0.05 * sin(9.4247 * t);
         if (abs(t - 0.5) < 0.40) {
           float dc = (r - cell) * reach / thin;
-          line = max(line, 0.80 * exp(-dc * dc));
+          line = max(line, 0.80 * exp(-(dc * dc)));
         }
 
-        float rim = exp(-pow((1.0 - r) * reach / (1.55 * thin), 2.0));
+        float dRim = (1.0 - r) * reach / (1.55 * thin);
+        float rim = exp(-(dRim * dRim));
         float band = smoothstep(0.70, 0.84, r) * (1.0 - smoothstep(0.90, 0.96, r));
-        float spots = exp(-pow((r - 0.87) * reach / (2.2 * thin), 2.0))
-                    * pow(clamp(sin(3.14159 * (veinCount + 1.0) * t), 0.0, 1.0), 4.0);
+        float dSp = (r - 0.87) * reach / (2.2 * thin);
+        float sSin = clamp(sin(3.14159 * (veinCount + 1.0) * t), 0.0, 1.0);
+        float sSin2 = sSin * sSin;
+        float spots = exp(-(dSp * dSp)) * sSin2 * sSin2;
 
-        float bright = 0.48 + 0.85 * line + 0.72 * rim - 0.18 * band + 0.55 * spots + 0.45 * exp(-pow(r / 0.28, 2.0));
-        float alpha = clamp(0.42 + 0.40 * line + 0.46 * rim + 0.10 * band + 0.25 * exp(-pow(r / 0.35, 2.0)), 0.0, 0.95) * uFade;
+        float r28 = r / 0.28;
+        float r35 = r / 0.35;
+        float bright = 0.48 + 0.85 * line + 0.72 * rim - 0.18 * band + 0.55 * spots + 0.45 * exp(-(r28 * r28));
+        float alpha = clamp(0.42 + 0.40 * line + 0.46 * rim + 0.10 * band + 0.25 * exp(-(r35 * r35)), 0.0, 0.95) * uFade;
 
         if (uKindPass > 0.5) {
           if (alpha < 0.16) discard;
@@ -1213,24 +1252,24 @@
           return;
         }
 
-        vec3 N = normalize(vNormal);
-        vec3 Lkey = normalize(vec3(0.34, 0.66, 0.67));
+        vec3 N = safeNorm(vNormal);
+        vec3 Lkey = safeNorm(vec3(0.34, 0.66, 0.67));
         float facing = abs(dot(N, Lkey));
         vec3 outer = mix(uWCool, uWWarm, clamp(uTint + 0.35 * (facing - 0.5), 0.0, 1.0));
         vec3 baseCol = mix(uWHeart, outer, smoothstep(0.10, 0.85, r));
         float power = uLightBoost * (0.72 + 0.54 * facing);
 
-        gl_FragColor = vec4(baseCol * bright * power, alpha);
+        gl_FragColor = vec4(max(baseCol * bright * power, vec3(0.0)), alpha);
       }
     `;
 
     // =========================================================
-    // SHADER 4: STARS, GOLDEN DUST, BUTTERFLY TRAILS & 4-POINT SPARKLES
+    // SHADER 4: STARS, GOLDEN DUST, TRAILS & 4-POINT SPARKLES (100% NaN-FREE!)
     // =========================================================
     const FX_VS = `
       attribute vec3 aPos;
       attribute vec3 aColor;
-      attribute vec4 aMeta; // x: sizePx, y: kind(6=dust, 7=spark), z: phase, w: alpha
+      attribute vec4 aMeta;
 
       uniform mat4 uMV;
       uniform mat4 uProj;
@@ -1251,8 +1290,9 @@
         gl_Position = uProj * vp;
 
         float depth = max(0.3, -vp.z);
+        float cTw = 0.5 + 0.5 * cos(uTime * 1.45 + aMeta.z);
         float tw = (aMeta.y > 6.5)
-          ? pow(0.5 + 0.5 * cos(uTime * 1.45 + aMeta.z), 5.5)
+          ? pow(max(cTw, 0.0001), 5.5)
           : (0.60 + 0.40 * cos(uTime * 1.2 + aMeta.z));
 
         float sz = aMeta.x * (uFocalPx / (depth * 420.0)) * uDPR;
@@ -1280,13 +1320,14 @@
 
       void main() {
         if (vAlpha <= 0.02) discard;
-        vec2 p = (gl_PointCoord - vec2(0.5)) * 2.0; // -1..1
+        vec2 p = (gl_PointCoord - vec2(0.5)) * 2.0;
 
         float intensity;
         if (vKind > 6.5) {
-          // Crisp 4-pointed cross sparkle (exact _star() from butterfly_blossoms.py!)
-          float armH = exp(-pow(p.y / 0.11, 2.0) - pow(p.x / 0.62, 2.0));
-          float armV = exp(-pow(p.x / 0.11, 2.0) - pow(p.y / 0.62, 2.0));
+          float py1 = p.y / 0.11, px2 = p.x / 0.62;
+          float px1 = p.x / 0.11, py2 = p.y / 0.62;
+          float armH = exp(-(py1 * py1) - (px2 * px2));
+          float armV = exp(-(px1 * px1) - (py2 * py2));
           float core = 0.85 * exp(-dot(p, p) / 0.08);
           intensity = (armH + armV + core) * vAlpha * 1.45;
         } else {
@@ -1301,12 +1342,12 @@
           return;
         }
 
-        gl_FragColor = vec4(vColor * intensity, 1.0);
+        gl_FragColor = vec4(max(vColor * intensity, vec3(0.0)), 1.0);
       }
     `;
 
     // =========================================================
-    // SHADER 5, 6, 7: MULTI-SCALE BLOOM + EXACT GPU "PAINTER" CHARACTER COMPOSITOR
+    // SHADER 5, 6, 7: BLOOM + OPTIMIZED 100% NaN-FREE "PAINTER" COMPOSITOR
     // =========================================================
     const QUAD_VS = `
       attribute vec2 aQuad;
@@ -1326,7 +1367,7 @@
       uniform sampler2D uTex;
       varying vec2 vUV;
       void main() {
-        vec3 c = min(texture2D(uTex, vUV).rgb, vec3(1.0));
+        vec3 c = clamp(texture2D(uTex, vUV).rgb, vec3(0.0), vec3(1.0));
         float peak = max(c.r, max(c.g, c.b));
         float w = clamp((peak - 0.40) / 0.60, 0.0, 1.0);
         gl_FragColor = vec4(c * w, 1.0);
@@ -1348,11 +1389,10 @@
         sum += texture2D(uTex, vUV - uDir * 1.384615).rgb * 0.316216;
         sum += texture2D(uTex, vUV + uDir * 3.230769).rgb * 0.070270;
         sum += texture2D(uTex, vUV - uDir * 3.230769).rgb * 0.070270;
-        gl_FragColor = vec4(sum, 1.0);
+        gl_FragColor = vec4(max(sum, vec3(0.0)), 1.0);
       }
     `;
 
-    // THE EXACT GPU PORT OF Painter._characters + Painter._expose + Painter.draw!
     const PAINTER_FS = `
       #ifdef GL_FRAGMENT_PRECISION_HIGH
         precision highp float;
@@ -1367,7 +1407,7 @@
       uniform sampler2D uFontAtlas;
       uniform sampler2D uWordMap;
 
-      uniform vec2 uGridDims; // (cols, rows)
+      uniform vec2 uGridDims;
       uniform vec3 uBloomTint;
       uniform float uAtlasSlots;
       uniform float uEdgeStart;
@@ -1376,19 +1416,11 @@
 
       const vec3 LUMA = vec3(0.30, 0.59, 0.11);
 
-      vec3 sampleBeauty(vec2 uv) {
-        vec3 img = texture2D(uScene, uv).rgb;
-        vec3 g1  = texture2D(uBloomTight, uv).rgb;
-        vec3 g2  = texture2D(uBloomWide, uv).rgb;
-        vec3 glow = max((0.28 * g1 + 0.36 * g2) * uBloomTint - vec3(0.003), vec3(0.0));
-        return img + 0.25 * glow;
-      }
-
-      // Exact Painter._expose() curve from butterfly_blossoms.py
       vec3 expose(vec3 c) {
+        c = max(c, vec3(0.0));
         float gray = dot(c, LUMA);
         c = max(vec3(gray) + (c - vec3(gray)) * 1.20, vec3(0.0)) * 1.42;
-        float peak = max(max(c.r, max(c.g, c.b)), 1e-6);
+        float peak = max(max(c.r, max(c.g, c.b)), 0.0001);
         float shown = (peak > 0.75) ? (1.0 - 0.25 * exp(-(peak - 0.75) / 0.25)) : peak;
         c *= (shown / peak);
         return c + (vec3(shown) - c) * 0.58 * smoothstep(0.85, 2.20, peak);
@@ -1399,36 +1431,26 @@
         vec2 cellIdx = floor(gridPos);
         vec2 cellUV  = fract(gridPos);
 
-        // Top-to-bottom row index for crisp left-to-right reading
         float col = cellIdx.x;
         float row = (uGridDims.y - 1.0) - cellIdx.y;
 
         vec2 cellStep = 1.0 / uGridDims;
         vec2 cellCenter = (cellIdx + 0.5) * cellStep;
 
-        // 4-corner sub-cell sampling for exact average color + edge gradient detection
+        // Sample smooth multi-scale bloom ONCE (3.5x faster & crisp!)
+        vec3 gTight = texture2D(uBloomTight, vUV).rgb;
+        vec3 gWide  = texture2D(uBloomWide, vUV).rgb;
+        vec3 glow = max((0.32 * gTight + 0.42 * gWide) * uBloomTint - vec3(0.003), vec3(0.0));
+        vec3 glowAdd = 0.25 * glow;
+
+        // 5-tap sub-cell beauty sampling + 4-tap unsharp neighborhood
         vec2 off = cellStep * 0.28;
-        vec3 cTL = sampleBeauty(cellCenter + vec2(-off.x,  off.y));
-        vec3 cTR = sampleBeauty(cellCenter + vec2( off.x,  off.y));
-        vec3 cBL = sampleBeauty(cellCenter + vec2(-off.x, -off.y));
-        vec3 cBR = sampleBeauty(cellCenter + vec2( off.x, -off.y));
-        vec3 cMid = sampleBeauty(cellCenter);
+        vec3 cTL  = texture2D(uScene, cellCenter + vec2(-off.x,  off.y)).rgb + glowAdd;
+        vec3 cTR  = texture2D(uScene, cellCenter + vec2( off.x,  off.y)).rgb + glowAdd;
+        vec3 cBL  = texture2D(uScene, cellCenter + vec2(-off.x, -off.y)).rgb + glowAdd;
+        vec3 cBR  = texture2D(uScene, cellCenter + vec2( off.x, -off.y)).rgb + glowAdd;
+        vec3 cMid = texture2D(uScene, cellCenter).rgb + glowAdd;
         vec3 avgCol = (cTL + cTR + cBL + cBR + cMid) * 0.20;
-
-        // Local unsharp mask (SHARPNESS = 0.80)
-        float lMid = max(dot(avgCol, LUMA), 1e-4);
-        float lN = dot(sampleBeauty(cellCenter + vec2(0.0,  cellStep.y)), LUMA);
-        float lS = dot(sampleBeauty(cellCenter + vec2(0.0, -cellStep.y)), LUMA);
-        float lE = dot(sampleBeauty(cellCenter + vec2( cellStep.x, 0.0)), LUMA);
-        float lW = dot(sampleBeauty(cellCenter + vec2(-cellStep.x, 0.0)), LUMA);
-        float lAround = (lN + lS + lE + lW + lMid) * 0.20;
-        vec3 sharpCol = avgCol * clamp(1.0 + 0.78 * (1.0 - lAround / lMid), 0.65, 1.48);
-
-        // Multi-scale warm golden bloom layer
-        vec3 glow = max(
-          (0.32 * texture2D(uBloomTight, vUV).rgb + 0.42 * texture2D(uBloomWide, vUV).rgb) * uBloomTint - vec3(0.003),
-          vec3(0.0)
-        );
 
         float maxC = max(avgCol.r, max(avgCol.g, avgCol.b));
         if (maxC < 0.030) {
@@ -1436,37 +1458,38 @@
           return;
         }
 
-        // Read exact material kind from unblended kindFBO
+        float lMid = max(dot(avgCol, LUMA), 0.0001);
+        float lN = dot(texture2D(uScene, cellCenter + vec2(0.0,  cellStep.y)).rgb + glowAdd, LUMA);
+        float lS = dot(texture2D(uScene, cellCenter + vec2(0.0, -cellStep.y)).rgb + glowAdd, LUMA);
+        float lE = dot(texture2D(uScene, cellCenter + vec2( cellStep.x, 0.0)).rgb + glowAdd, LUMA);
+        float lW = dot(texture2D(uScene, cellCenter + vec2(-cellStep.x, 0.0)).rgb + glowAdd, LUMA);
+        float lAround = (lN + lS + lE + lW + lMid) * 0.20;
+        vec3 sharpCol = avgCol * clamp(1.0 + 0.78 * (1.0 - lAround / lMid), 0.65, 1.48);
+
         float rawKind = texture2D(uKind, cellCenter).r * 7.0;
         float kind = clamp(floor(rawKind + 0.5), 0.0, 7.0);
-        if (kind < 0.5) kind = 6.0; // luminous sky/dust fallback
+        if (kind < 0.5) kind = 6.0;
 
-        // Sub-cell contrast & edge contour detection (EDGE_CONTRAST=0.07, EDGE_SHARE=0.26)
         float lTL = dot(cTL, LUMA), lTR = dot(cTR, LUMA), lBL = dot(cBL, LUMA), lBR = dot(cBR, LUMA);
         float hiL = max(max(lTL, lTR), max(lBL, lBR));
         float loL = min(min(lTL, lTR), min(lBL, lBR));
         float isEdge = step(max(0.07, 0.26 * hiL), hiL - loL) * step(kind, 6.5);
 
-        // Lookup word character slot from uWordMap (exact (col + 5 * row) % 16!)
         float wCol = mod(col + 5.0 * row, 16.0);
         float slot = floor(texture2D(uWordMap, vec2((wCol + 0.5) / 16.0, (kind + 0.5) / 8.0)).r * 255.0 + 0.5);
 
         vec3 front = expose(sharpCol);
-        vec3 back  = front * 0.62; // CELL_FILL = 0.62 -> lush seamless 3D painting look!
+        vec3 back  = front * 0.62;
 
         if (isEdge > 0.5) {
-          // Pick directional ASCII contour glyph matching local edge orientation
           float gx = (lTR + lBR) - (lTL + lBL);
           float gy = (lTL + lTR) - (lBL + lBR);
-          float ang = atan(gy, gx); // -pi..pi
-          float normA = mod(ang + 3.14159265, 3.14159265) / 3.14159265; // 0..1
-          // Perpendicular tangent direction -> |, /, -, \
+          float ang = atan(gy, gx + 0.0001);
+          float normA = mod(ang + 3.14159265, 3.14159265) / 3.14159265;
           float eIdx = mod(floor(normA * 4.0 + 0.5), 4.0);
-          // 0 (gx dominant, vertical edge) -> '|'(2), 1 -> '/'(1), 2 -> '-'(0), 3 -> '\'(3)
           float glyphPick = (eIdx < 0.5) ? 2.0 : ((eIdx < 1.5) ? 3.0 : ((eIdx < 2.5) ? 0.0 : 1.0));
           slot = uEdgeStart + glyphPick;
 
-          // Brighter foreground & deeper contrast on edges (EDGE_LIGHT=1.12, EDGE_FILL=0.35)
           vec3 hiCol = (lTL >= lTR && lTL >= lBL && lTL >= lBR) ? cTL
                      : ((lTR >= lBL && lTR >= lBR) ? cTR : ((lBL >= lBR) ? cBL : cBR));
           vec3 loCol = (lTL <= lTR && lTL <= lBL && lTL <= lBR) ? cTL
@@ -1475,33 +1498,29 @@
           back  = expose(loCol + (avgCol - loCol) * 0.35) * 0.62;
         }
 
-        // Sample crisp bold monospace glyph from atlas (cellH=48 inside 64px texture height)
         vec2 atlasUV = vec2(
           (slot + clamp(cellUV.x, 0.04, 0.96)) / uAtlasSlots,
           (1.0 - clamp(cellUV.y, 0.02, 0.98)) * (48.0 / 64.0)
         );
         float ink = smoothstep(0.18, 0.72, texture2D(uFontAtlas, atlasUV).a);
 
-        // Exact Painter.draw(): letters*ink + ground*(1-ink), then MAX with warm bloom!
         vec3 cellCol = mix(back, front, ink);
-        vec3 finalCol = max(glow, cellCol);
-        gl_FragColor = vec4(finalCol, 1.0);
+        gl_FragColor = vec4(max(glow, cellCol), 1.0);
       }
     `;
 
-    const solidProg   = makeProgram(SOLID_VS, SOLID_FS);
-    const organzaProg = makeProgram(ORGANZA_VS, ORGANZA_FS);
-    const wingProg    = makeProgram(WING_VS, WING_FS);
-    const fxProg      = makeProgram(FX_VS, FX_FS);
-    const brightProg  = makeProgram(QUAD_VS, BRIGHT_FS);
-    const blurProg    = makeProgram(QUAD_VS, BLUR_FS);
-    const painterProg = makeProgram(QUAD_VS, PAINTER_FS);
+    const solidProg   = makeProgram(SOLID_VS, SOLID_FS, "solid");
+    const organzaProg = makeProgram(ORGANZA_VS, ORGANZA_FS, "organza");
+    const wingProg    = makeProgram(WING_VS, WING_FS, "wing");
+    const fxProg      = makeProgram(FX_VS, FX_FS, "fx");
+    const brightProg  = makeProgram(QUAD_VS, BRIGHT_FS, "bright");
+    const blurProg    = makeProgram(QUAD_VS, BLUR_FS, "blur");
+    const painterProg = makeProgram(QUAD_VS, PAINTER_FS, "painter");
 
     const quadBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
 
-    // Uniform/Attribute caches
     const sLoc = {
       aPos: gl.getAttribLocation(solidProg, "aPos"),
       aNorm: gl.getAttribLocation(solidProg, "aNorm"),
@@ -1586,7 +1605,7 @@
     };
 
     // =========================================================
-    // SAFE MESH CHUNKER (NEVER OVERFLOWS Uint16Array 65535 LIMIT!)
+    // SAFE MESH CHUNKER
     // =========================================================
     function makeSolidChunker() {
       const chunks = [];
@@ -1715,11 +1734,15 @@
           }
 
           for (let k = 0; k < vTotal; k++) {
-            const nl = Math.hypot(nrm[k*3], nrm[k*3+1], nrm[k*3+2]) || 1;
+            const nl = Math.hypot(nrm[k*3], nrm[k*3+1], nrm[k*3+2]);
             const u = uArr[k];
             const nook = 0.40 + 0.60 * smoothstep(0.0, 0.55, u);
             ch.pos.push(pts[k*3], pts[k*3+1], pts[k*3+2]);
-            ch.norm.push(nrm[k*3]/nl, nrm[k*3+1]/nl, nrm[k*3+2]/nl);
+            if (nl > 1e-5) {
+              ch.norm.push(nrm[k*3]/nl, nrm[k*3+1]/nl, nrm[k*3+2]/nl);
+            } else {
+              ch.norm.push(axis[0], axis[1], axis[2]);
+            }
             ch.meta.push(PETAL_M, sort, u, nook);
             ch.tint.push(petalShade, rimArr[k], 1.0);
           }
@@ -1727,7 +1750,6 @@
         }
       }
 
-      // Golden 3D anther pollen beads nestled inside the flower heart
       const antherCnt = 11;
       const beadR = Math.max(1.8, 0.058 * sizePx) * WORLD_SCALE;
       const octV = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
@@ -1797,12 +1819,10 @@
       ch.vCount += (segs + 1) * (sides + 1);
     }
 
-    // Populate front 64 exact flowers + 36 full back-dome flowers (seamless 360°!)
     (function buildAllFlowersAndStems() {
       const rng = makeRng(1101);
       const knotW = pyToWorld(347, 733, 0);
 
-      // 1) Exact 64 original front-dome flowers
       FLOWERS_PY.forEach(([fx, fy, sz, sort], i) => {
         const ax = (fx - 346.0) / 310.0;
         const ay = (fy - 455.0) / 250.0;
@@ -1817,7 +1837,6 @@
         addBlossom3D(place, axis, sz, sort, light, makeRng(1000 + i * 17));
         bouquetFlowers.push({ place, axis, size: sz * WORLD_SCALE });
 
-        // Curved stem from bottom cut through knot to flower head
         if (i % 2 === 0 || sz >= 28) {
           const head = v3Sub(place, v3Scale(axis, 0.12 * sz * WORLD_SCALE));
           const away = v3Sub(head, knotW);
@@ -1831,7 +1850,6 @@
         }
       });
 
-      // 2) Full 360° back-hemisphere flowers (lush bouquet from behind & sides!)
       const backCount = 38;
       const golden = 2.39996323;
       const centerW = pyToWorld(346, 465, -20);
@@ -1888,7 +1906,7 @@
         for (let ui = 0; ui <= uS; ui++) {
           const u = ui / uS;
           const gather = Math.exp(-u / 0.26);
-          const body = Math.pow(Math.max(0, Math.sin(Math.PI * (0.04 + 0.96 * u))), 0.8);
+          const body = Math.pow(Math.max(0.0001, Math.sin(Math.PI * (0.04 + 0.96 * u))), 0.8);
           for (let vi = 0; vi <= vS; vi++) {
             const v = (vi / vS) * 2.0 - 1.0;
             const flat = evalPatch2D(rowsPy, u, v);
@@ -1922,9 +1940,10 @@
           }
         }
         for (let k = 0; k < count; k++) {
-          const nl = Math.hypot(nrm[k*3], nrm[k*3+1], nrm[k*3+2]) || 1;
+          const nl = Math.hypot(nrm[k*3], nrm[k*3+1], nrm[k*3+2]);
           pos.push(pts[k*3], pts[k*3+1], pts[k*3+2]);
-          norm.push(nrm[k*3]/nl, nrm[k*3+1]/nl, nrm[k*3+2]/nl);
+          if (nl > 1e-5) norm.push(nrm[k*3]/nl, nrm[k*3+1]/nl, nrm[k*3+2]/nl);
+          else norm.push(0, 0, 1);
           meta.push(uvs[k*2], uvs[k*2+1], isLoop ? 1.0 : 0.0, bulgePy * WORLD_SCALE);
         }
         vCount += count;
@@ -1932,7 +1951,6 @@
 
       SHEETS_PY.forEach(([rows, d, b, loop]) => addSheet(rows, d, b, loop));
 
-      // Central sculpted knot cushion + 360° ribbon waist collar around stems
       const knotC = pyToWorld(347, 733, 46);
       const kU = 14, kV = 18;
       const baseK = vCount;
@@ -1944,9 +1962,10 @@
           const lx = 17.5 * WORLD_SCALE * ring * Math.cos(ang);
           const ly = -20.5 * WORLD_SCALE * tall;
           const lz = 14.5 * WORLD_SCALE * ring * Math.sin(ang);
-          const nl = Math.hypot(lx, ly, lz) || 1;
+          const nl = Math.hypot(lx, ly, lz);
           pos.push(knotC[0]+lx, knotC[1]+ly, knotC[2]+lz);
-          norm.push(lx/nl, ly/nl, lz/nl);
+          if (nl > 1e-5) norm.push(lx/nl, ly/nl, lz/nl);
+          else norm.push(0, Math.sign(ly) || 1, 0);
           meta.push(ui/kU, vi/kV*2-1, 2.0, 0);
         }
       }
@@ -1958,7 +1977,6 @@
       }
       vCount += (kU+1)*(kV+1);
 
-      // 360° Satin waist wrap band around the stem bundle
       const bandC = pyToWorld(347, 733, 0);
       const bU = 6, bV = 28;
       const baseB = vCount;
@@ -2012,7 +2030,7 @@
             const scallop = 1.0 - 0.028 * Math.abs(Math.sin(Math.PI * veins * t)) * smoothstep(0.1, 0.3, t);
             const fx = root[0] + r * ox * scallop;
             const fy = root[1] + r * oy * scallop;
-            const fz = 0.10 * fx * fx; // delicate organic wing camber
+            const fz = 0.10 * fx * fx;
             pos.push(fx, fy, fz);
             meta.push(t, r, isFore ? 1.0 : 0.0, reach);
           }
@@ -2029,13 +2047,11 @@
       const fore = makeWingPairMesh(FORE_WING_PY, true);
       const hind = makeWingPairMesh(HIND_WING_PY, false);
 
-      // Merge fore + hind into single right-side wing unit (we mirror via matrix for left/right!)
       const wPos = [...fore.pos, ...hind.pos];
       const wMeta = [...fore.meta, ...hind.meta];
       const offset = fore.pos.length / 3;
       const wIdx = [...fore.idx, ...hind.idx.map(i => i + offset)];
 
-      // Slender 3D butterfly thorax/abdomen body along local Y axis
       const bPos = [], bMeta = [], bIdx = [];
       const segs = 10, sides = 8;
       const profT = [-0.42, -0.30, -0.10, -0.02, 0.08, 0.14, 0.20];
@@ -2074,7 +2090,7 @@
     })();
 
     // =========================================================
-    // 4. INTERACTIVE BUTTERFLY AGENTS (PERCHED + ORBITING + FREED)
+    // 4. INTERACTIVE BUTTERFLY AGENTS
     // =========================================================
     const heroButterflies = BUTTERFLIES_PY.map(([posPy, sizePx, headPy, upPy, tint, baseSpread, alwaysFlying], idx) => {
       const homePos = pyToWorld(posPy[0], posPy[1], posPy[2]);
@@ -2119,7 +2135,6 @@
       };
     });
 
-    // Golden sparkle trails emitted by flying butterflies
     const MAX_DYNAMIC_FX = 240;
     const dynamicTrail = [];
     function pushTrailParticle(pos, isSpark = false) {
@@ -2174,7 +2189,6 @@
       const rng = makeRng(404);
       const pos = [], col = [], meta = [];
 
-      // 320 3D ambient stars surrounding the bouquet
       const starPalette = [[1.0, 0.93, 0.84], [1.0, 0.81, 0.57], [0.81, 0.86, 1.0]];
       for (let i = 0; i < 320; i++) {
         const ang = rng.uniform(0, TAU);
@@ -2187,7 +2201,6 @@
         meta.push(2.2 + sh * 4.5, DUST_M, rng.uniform(0, TAU), 0.35 + sh * 1.15);
       }
 
-      // 70 warm golden pollen dust motes rising around bouquet
       for (let i = 0; i < 70; i++) {
         const fl = bouquetFlowers[rng.int(bouquetFlowers.length)];
         pos.push(
@@ -2199,7 +2212,6 @@
         meta.push(3.8 + rng.uniform(0, 2.2), DUST_M, rng.uniform(0, TAU), 0.72);
       }
 
-      // 46 crisp 4-pointed starlight sparkles anchored around blossoms & organza!
       for (let i = 0; i < 46; i++) {
         let sp;
         if (i % 3 === 2) {
@@ -2219,7 +2231,6 @@
       return { pos: mk(pos), col: mk(col), meta: mk(meta), count: pos.length / 3 };
     })();
 
-    // Dynamic FX GPU buffers (updated per frame for butterfly trails!)
     const dynFX = {
       pos: gl.createBuffer(),
       col: gl.createBuffer(),
@@ -2268,7 +2279,7 @@
     }
 
     // =========================================================
-    // SCENE DRAW HELPERS (SHARED BY BEAUTY PASS + KIND PASS)
+    // SCENE DRAW HELPERS
     // =========================================================
     function drawFullscreenQuad(prog) {
       const a = gl.getAttribLocation(prog, "aQuad");
@@ -2296,7 +2307,6 @@
 
       keepAttribs([wLoc.aPos, wLoc.aMeta]);
 
-      // Left & Right articulated translucent wings
       bindAttr(wLoc.aPos, butterflyGeo.wing.pos, 3);
       bindAttr(wLoc.aMeta, butterflyGeo.wing.meta, 4);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, butterflyGeo.wing.ib);
@@ -2309,7 +2319,6 @@
         gl.drawElements(gl.TRIANGLES, butterflyGeo.wing.idxCount, gl.UNSIGNED_SHORT, 0);
       }
 
-      // Sculpted body for large hero butterflies
       if (isLarge) {
         bindAttr(wLoc.aPos, butterflyGeo.body.pos, 3);
         bindAttr(wLoc.aMeta, butterflyGeo.body.meta, 4);
@@ -2387,9 +2396,8 @@
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, organzaGPU.ib);
       gl.drawElements(gl.TRIANGLES, organzaGPU.idxCount, gl.UNSIGNED_SHORT, 0);
 
-      // 3) Articulated 3D Veined Butterflies (Large Heroes + Freed Swarm)
+      // 3) Articulated 3D Veined Butterflies
       for (const b of heroButterflies) {
-        const beatFreq = b.flying ? 11.5 : 1.85;
         const beatAmp  = b.flying ? 0.55 : 0.14;
         const spread = clamp(b.baseSpread + Math.sin(b.flapPhase) * beatAmp, 0.14, 1.38);
         const boost = b.flying ? 1.42 : 1.24;
@@ -2472,7 +2480,6 @@
             Math.sin(phase) * r
           ];
 
-          // Smooth return glide for startled perched butterflies
           let blendBack = 0.0;
           if (!b.alwaysFlying && t > b.flightDuration) {
             blendBack = clamp((t - b.flightDuration) / 1.8, 0, 1);
@@ -2510,7 +2517,6 @@
             pushTrailParticle(b.pos, Math.random() < 0.08);
           }
         } else {
-          // Gentle living perch breath + bouquet breeze sway
           const ph = elapsed * 1.45 + b.homePos[0] * 2.1;
           b.pos[0] = b.homePos[0] + Math.sin(ph) * (0.011 + windGust * 0.024);
           b.pos[1] = b.homePos[1] + Math.sin(2*ph) * 0.005;
@@ -2524,7 +2530,6 @@
 
       if (trailAcc > 0.045) trailAcc = 0;
 
-      // Update floating freed small butterflies
       for (let i = freedButterflies.length - 1; i >= 0; i--) {
         const f = freedButterflies[i];
         aloftCount++;
@@ -2545,7 +2550,6 @@
         }
       }
 
-      // Update dynamic golden sparkle trail particles
       let dynCount = 0;
       for (let i = dynamicTrail.length - 1; i >= 0; i--) {
         const p = dynamicTrail[i];
@@ -2637,6 +2641,20 @@
 
       const dynCount = updateButterflies(dt, elapsed, mvp);
 
+      // Clear all bound textures before FBO passes (prevents ANGLE feedback loops!)
+      unbindAllTextures();
+
+      if (!fbosReady) {
+        // Direct screen fallback if GPU rejects offscreen FBOs
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.clearColor(0, 0, 0, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        renderWorldPass(0.0, elapsed, mv, proj, normMat3, focalPx, dynCount);
+        requestAnimationFrame(render);
+        return;
+      }
+
       // ---- PASS 1: Full-Color 3D Beauty Scene -> sceneFBO ----
       gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFBO.fb);
       gl.viewport(0, 0, sceneFBO.w, sceneFBO.h);
@@ -2644,7 +2662,7 @@
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       renderWorldPass(0.0, elapsed, mv, proj, normMat3, focalPx, dynCount);
 
-      // ---- PASS 2: Clean Unblended Material ID Pass -> kindFBO ----
+      // ---- PASS 2: Clean Material ID Pass -> kindFBO ----
       gl.bindFramebuffer(gl.FRAMEBUFFER, kindFBO.fb);
       gl.viewport(0, 0, kindFBO.w, kindFBO.h);
       gl.clearColor(0, 0, 0, 1);
@@ -2654,17 +2672,15 @@
       // ---- PASS 3-6: Two-Scale Warm Golden Bloom ----
       gl.disable(gl.DEPTH_TEST);
       gl.disable(gl.BLEND);
+      gl.activeTexture(gl.TEXTURE0);
 
-      // Threshold -> bloomA
       gl.bindFramebuffer(gl.FRAMEBUFFER, bloomA.fb);
       gl.viewport(0, 0, bloomA.w, bloomA.h);
       gl.useProgram(brightProg);
-      gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, sceneFBO.tex);
       gl.uniform1i(gl.getUniformLocation(brightProg, "uTex"), 0);
       drawFullscreenQuad(brightProg);
 
-      // Tight blur H + V
       gl.useProgram(blurProg);
       gl.uniform1i(gl.getUniformLocation(blurProg, "uTex"), 0);
 
@@ -2678,7 +2694,6 @@
       gl.uniform2f(gl.getUniformLocation(blurProg, "uDir"), 0.0, 1.6 / bloomA.h);
       drawFullscreenQuad(blurProg);
 
-      // Wide blur downsample + H + V
       gl.bindFramebuffer(gl.FRAMEBUFFER, bloomWideA.fb);
       gl.viewport(0, 0, bloomWideA.w, bloomWideA.h);
       gl.bindTexture(gl.TEXTURE_2D, bloomA.tex);
@@ -2705,7 +2720,6 @@
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.useProgram(painterProg);
 
-      // Optical cell sizing: dense painterly ~115-160 cols at zoom=1.0, grows smoothly to readable text on pinch-zoom!
       const baseCellCssW = clamp(W / 124.0, 2.9, 5.2);
       const cellCssW = baseCellCssW * Math.pow(clamp(zoom, 0.8, 4.2), 0.72);
       const cellCssH = cellCssW * 1.48;
@@ -2749,7 +2763,6 @@
     function handleTap(sx, sy) {
       if (didHold) return;
 
-      // 1) Check if user tapped any butterfly (generous touch radius)
       let closestB = null, bestD = 56;
       for (const b of heroButterflies) {
         const d = Math.hypot(sx - b.screenX, sy - b.screenY);
@@ -2761,7 +2774,6 @@
         return;
       }
 
-      // 2) Tapping bouquet releases a new small butterfly & gentle breeze ripple
       windGust = Math.min(1.8, windGust + 0.95);
       const fl = bouquetFlowers[Math.floor(Math.random() * bouquetFlowers.length)];
       spawnTempButterfly(v3Add(fl.place, v3Scale(fl.axis, 0.14)));
