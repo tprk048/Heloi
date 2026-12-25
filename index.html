@@ -214,7 +214,6 @@
       border: 1px solid rgba(255, 240, 225, 0.62);
     }
 
-    /* Editorial Keepsake Letter Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -657,7 +656,6 @@
     const WORLD_SCALE = 1.0 / 370.0;
     const PEACH = 0, CREAM = 1, WHITE = 2;
 
-    // Deeper, more sculpted 3D petal rows (inner petals cup upward, outer petals flare gracefully)
     const PETAL_ROWS = {
       [PEACH]: [[9, 1.24, 4.0, 0.0, 0.36], [8, 0.96, 22.0, 3.2, 0.33], [6, 0.66, 44.0, 6.2, 0.28], [4, 0.42, 62.0, 8.5, 0.23]],
       [CREAM]: [[8, 1.24, 6.0, 0.0, 0.39], [7, 0.94, 25.0, 3.6, 0.35], [5, 0.62, 48.0, 6.8, 0.28]],
@@ -670,7 +668,7 @@
     const NONE_M = 0, PETAL_M = 1, POLLEN_M = 2, STEM_M = 3, ORGANZA_M = 4, WING_M = 5, DUST_M = 6, SPARK_M = 7;
 
     // =========================================================
-    // WEBGL SETUP + 2D OVERLAY CANVAS (FOR ENVELOPE, SHOOTING STAR & PETAL RAIN)
+    // WEBGL SETUP + 2D OVERLAY CANVAS
     // =========================================================
     const canvas = document.getElementById("glCanvas");
     const fx2dCanvas = document.getElementById("fx2dCanvas");
@@ -851,7 +849,6 @@
         for (let r = 0; r < SIZE; r++) {
           let line;
           if (secretRow >= 0 && Math.abs(r - secretRow) <= 1) {
-            // Embed secret romantic phrase on back azimuth rows
             line = secretText.repeat(6).slice(0, SIZE);
           } else {
             buf = buf.trimStart();
@@ -938,15 +935,15 @@
     }
 
     // =========================================================
-    // SHADER 1: 3D BLOSSOMS, BUDS, CALYXES, ANTHERS & STEMS
-    // (Outputs 3D spherical surface coords in kindPass so letters wrap & turn in 3D!)
+    // SHADER 1: 3D BLOSSOMS, BUDS (GPU-DRIVEN!), CALYXES, ANTHERS & STEMS
+    // (Zero bufferSubData -> zero mobile GPU pipeline stalls!)
     // =========================================================
     const SOLID_VS = `
       attribute vec3 aPos;
       attribute vec3 aBudPos;
       attribute vec3 aNorm;
       attribute vec4 aMeta; // x: kind(1=petal,2=pollen,3=stem/calyx), y: sort(0/1/2), z: gradU, w: nook
-      attribute vec3 aTint; // x: shadeVar, y: rimFactor, z: openAmount (dynamic or global)
+      attribute vec3 aTint; // x: shadeVar, y: rimFactor, z: budSlot (-1.0 = normal, 0..15 = wakeable bud index)
 
       uniform mat4 uMV;
       uniform mat4 uProj;
@@ -954,6 +951,7 @@
       uniform float uTime;
       uniform float uGust;
       uniform float uGlobalBloom;
+      uniform float uBudOpen[16];
 
       varying vec3 vNormal;
       varying vec3 vViewPos;
@@ -966,7 +964,14 @@
       }
 
       void main() {
-        float openMix = clamp(uGlobalBloom * aTint.z, 0.0, 1.0);
+        float budFactor = 1.0;
+        if (aTint.z >= -0.5) {
+          int idx = int(aTint.z + 0.5);
+          for (int i = 0; i < 16; i++) {
+            if (i == idx) budFactor = uBudOpen[i];
+          }
+        }
+        float openMix = clamp(uGlobalBloom * budFactor, 0.0, 1.0);
         vec3 pos = mix(aBudPos, aPos, openMix);
 
         float swayScale = (aMeta.x > 2.5) ? 0.35 : 1.0;
@@ -1027,8 +1032,6 @@
       void main() {
         float kind = vMeta.x;
         if (uKindPass > 0.5) {
-          // Encode (materialKind, 3D azimuth angle around bouquet, 3D vertical height)
-          // -> Words wrap 360° around the bouquet and turn physically when dragged!
           float az = fract(atan(vWorldPos.z, vWorldPos.x) / 6.2831853 + 0.5);
           float el = clamp((vWorldPos.y + 1.1) / 2.2, 0.0, 1.0);
           gl_FragColor = vec4(kind / 7.0, az, el, 1.0);
@@ -1047,7 +1050,6 @@
         float fill = clamp(dot(N, Lfill), 0.0, 1.0);
         float spec = safePow(clamp(dot(N, safeNorm(Lkey + V)), 0.0, 1.0), 14.0);
 
-        // Volumetric core ambient occlusion: deepens the inner heart of the 3D bouquet sphere
         vec3 coreOffset = vWorldPos - vec3(0.0, 0.52, 0.0);
         float radialDist = length(coreOffset);
         float coreAO = mix(0.54, 1.06, smoothstep(0.18, 0.78, radialDist));
@@ -1084,12 +1086,10 @@
         light += uAmbCol * (0.19 * nook);
         light += uFillCol * (0.30 * nook * fill);
 
-        // Warm golden illumination cast by flying butterfly onto nearby petals!
         vec3 dFlyV = vWorldPos - uFlyPos;
         float flyFalloff = exp(-dot(dFlyV, dFlyV) / 0.15) * uFlyGlow;
         light += uGlowCol * (flyFalloff * (0.35 + 0.65 * nook) * (0.30 + 0.70 * thin));
 
-        // Golden light wave when waking a bud or tapping flowers!
         vec3 dWakeV = vWorldPos - uWakePos;
         float wakeFalloff = exp(-dot(dWakeV, dWakeV) / 0.22) * uWakeGlow;
         light += uGlowCol * (wakeFalloff * 1.15);
@@ -1100,7 +1100,7 @@
     `;
 
     // =========================================================
-    // SHADER 2: 360° VOLUMETRIC ORGANZA CONE, BOWS, TAILS & KNOTS
+    // SHADER 2: 360° VOLUMETRIC ORGANZA CONE, BOWS, TAILS & KNOT
     // =========================================================
     const ORGANZA_VS = `
       attribute vec3 aPos;
@@ -1355,7 +1355,6 @@
         vec3 outer = mix(uWCool, uWWarm, clamp(uTint + 0.35 * (facing - 0.5), 0.0, 1.0));
         vec3 baseCol = mix(uWHeart, outer, smoothstep(0.10, 0.85, r));
 
-        // Secret 360° butterflies carry a soft opalescent starlight shimmer
         if (uIsSecret > 0.5) {
           baseCol = mix(baseCol, vec3(1.0, 0.92, 0.72), 0.38);
           bright *= 1.18;
@@ -1576,9 +1575,6 @@
         float lAround = (lN + lS + lE + lW + lMid) * 0.20;
         vec3 sharpCol = avgCol * clamp(1.0 + 0.78 * (1.0 - lAround / lMid), 0.65, 1.48);
 
-        // Read 3D material kind + 3D spherical azimuth & elevation from kindFBO!
-        // Because azimuth & elevation rotate with the 3D bouquet, the Russian words move & scroll
-        // physically across the bouquet as you drag left/right/up/down — NEVER a static overlay!
         vec3 kSample = texture2D(uKind, cellCenter).rgb;
         float kind = clamp(floor(kSample.r * 7.0 + 0.5), 0.0, 7.0);
         if (kind < 0.5) kind = 6.0;
@@ -1588,7 +1584,6 @@
         float wCol = mod(col + azShift, 256.0);
         float wRow = mod(row + elShift, 256.0);
 
-        // Detect back-side secret rows (az around 0.25 = -Z back hemisphere)
         float isBackSecret = step(abs(kSample.g - 0.25), 0.045) * step(abs(kSample.b - 0.64), 0.05) * step(kind, 1.5);
         if (isBackSecret > 0.5) {
           wRow = 128.0;
@@ -1611,7 +1606,6 @@
           slot = (mod(col + 3.0 * row, 3.0) < 0.5) ? uDotSlot : uStarSlot;
         }
 
-        // Dynamic ASCII contour lines on edges (keep alive even on medium zoom, gently yield only at extreme zoom)
         float lTL = dot(cTL, LUMA), lTR = dot(cTR, LUMA), lBL = dot(cBL, LUMA), lBR = dot(cBR, LUMA);
         float hiL = max(max(lTL, lTR), max(lBL, lBR));
         float loL = min(min(lTL, lTR), min(lBL, lBR));
@@ -1678,6 +1672,7 @@
       uTime: gl.getUniformLocation(solidProg, "uTime"),
       uGust: gl.getUniformLocation(solidProg, "uGust"),
       uGlobalBloom: gl.getUniformLocation(solidProg, "uGlobalBloom"),
+      uBudOpen: gl.getUniformLocation(solidProg, "uBudOpen[0]"),
       uKindPass: gl.getUniformLocation(solidProg, "uKindPass"),
       uPetalBase0: gl.getUniformLocation(solidProg, "uPetalBase0"),
       uPetalBase1: gl.getUniformLocation(solidProg, "uPetalBase1"),
@@ -1759,13 +1754,13 @@
     };
 
     // =========================================================
-    // SAFE MESH CHUNKER (WITH BUD MORPH TARGETS)
+    // SAFE STATIC MESH CHUNKER
     // =========================================================
     function makeSolidChunker() {
       const chunks = [];
       let cur = null;
       const start = () => {
-        cur = { pos: [], budPos: [], norm: [], meta: [], tint: [], idx: [], vCount: 0, rawTint: null, tintBuf: null };
+        cur = { pos: [], budPos: [], norm: [], meta: [], tint: [], idx: [], vCount: 0 };
         chunks.push(cur);
       };
       start();
@@ -1773,25 +1768,21 @@
         ensure(n) { if (cur.vCount + n > 55000) start(); return cur; },
         upload() {
           return chunks.map(c => {
-            const mk = (a, dyn = false) => {
+            const mk = a => {
               const b = gl.createBuffer();
               gl.bindBuffer(gl.ARRAY_BUFFER, b);
-              const arr = a instanceof Float32Array ? a : new Float32Array(a);
-              gl.bufferData(gl.ARRAY_BUFFER, arr, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+              gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW);
               return b;
             };
             const ib = gl.createBuffer();
             gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
             gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(c.idx), gl.STATIC_DRAW);
-            const rawTint = new Float32Array(c.tint);
-            const tintBuf = mk(rawTint, true);
             return {
               pos: mk(c.pos),
               budPos: mk(c.budPos),
               norm: mk(c.norm),
               meta: mk(c.meta),
-              tint: tintBuf,
-              rawTint,
+              tint: mk(c.tint),
               ib,
               idxCount: c.idx.length
             };
@@ -1801,25 +1792,26 @@
     }
 
     // =========================================================
-    // 1. TRUE 3D SPHERICAL BOUQUET (NO 2D SANDWICH!) + GREEN CALYXES + STEMS
+    // 1. TRUE 3D SPHERICAL BOUQUET + GREEN CALYXES + STEMS
     // =========================================================
     const solidChunker = makeSolidChunker();
     const bouquetFlowers = [];
     const wakeableBuds = [];
+    const budOpenArray = new Float32Array(16).fill(1.0);
 
-    function addVolumetricBlossom(place, axis, sizePx, sort, lightMul, isSleepyBud, rng) {
+    function addVolumetricBlossom(place, axis, sizePx, sort, lightMul, budSlot, rng) {
       const size = sizePx * WORLD_SCALE;
       const upRef = Math.abs(axis[1]) > 0.94 ? [1, 0, 0] : [0, 1, 0.02];
       const side = v3Unit(v3Cross(upRef, axis));
       const up2  = v3Cross(axis, side);
 
+      const isSleepyBud = budSlot >= 0;
       const flowerEntry = {
         place, axis, size,
+        budSlot,
         openCur: isSleepyBud ? 0.34 : 1.0,
         openTarget: isSleepyBud ? 0.34 : 1.0,
-        isSleepyBud,
-        screenX: -999, screenY: -999,
-        tintRefs: []
+        screenX: -999, screenY: -999
       };
 
       const uSegs = 5, vSegs = 4;
@@ -1841,7 +1833,6 @@
           const vTotal = cols * rowCnt;
           const ch = solidChunker.ensure(vTotal);
           const baseV = ch.vCount;
-          const tintStartIdx = ch.tint.length;
 
           const pts = new Float32Array(vTotal * 3);
           const budPts = new Float32Array(vTotal * 3);
@@ -1879,7 +1870,6 @@
               const ly = radial * st + shift * ct;
               const lz = height;
 
-              // Closed conical bud geometry (folded neatly upward around flower axis)
               const bRad = radial * 0.34 + 0.02 * size;
               const bShift = shift * 0.44;
               const bH = (0.14 + u * 0.92 * pLen) * size;
@@ -1930,17 +1920,14 @@
             if (nl > 1e-5) ch.norm.push(nrm[k*3]/nl, nrm[k*3+1]/nl, nrm[k*3+2]/nl);
             else ch.norm.push(axis[0], axis[1], axis[2]);
             ch.meta.push(PETAL_M, sort, u, nook);
-            ch.tint.push(petalShade, rimArr[k], flowerEntry.openCur);
+            ch.tint.push(petalShade, rimArr[k], budSlot);
           }
 
-          if (isSleepyBud) {
-            flowerEntry.tintRefs.push({ chunk: ch, start: tintStartIdx, count: vTotal });
-          }
           ch.vCount += vTotal;
         }
       }
 
-      // 3D Green Sepal Calyx Cup underneath each blossom (gives real volumetric side profile!)
+      // 3D Green Sepal Calyx Cup underneath each blossom
       const sepals = 5;
       for (let s = 0; s < sepals; s++) {
         const ang = (s / sepals) * TAU + 0.3;
@@ -1961,7 +1948,7 @@
           ch.budPos.push(pt[0], pt[1], pt[2]);
           ch.norm.push(-axis[0], -axis[1], -axis[2]);
           ch.meta.push(STEM_M, 0, idxPt === 0 ? 0.0 : 0.6, 0.72);
-          ch.tint.push(0.85, 1.0, 1.0);
+          ch.tint.push(0.85, 1.0, -1.0);
         });
         ch.idx.push(bv, bv+1, bv+2, bv, bv+2, bv+3);
         ch.vCount += 4;
@@ -1990,14 +1977,17 @@
           ch.budPos.push(ax + ov[0]*beadR*0.6, ay + ov[1]*beadR*0.6, az + ov[2]*beadR*0.6);
           ch.norm.push(ov[0], ov[1], ov[2]);
           ch.meta.push(POLLEN_M, 0, 1.0, 0.92);
-          ch.tint.push(lightMul * 1.08, 1.0, 1.0);
+          ch.tint.push(lightMul * 1.08, 1.0, -1.0);
         }
         for (let ii = 0; ii < octI.length; ii++) ch.idx.push(bv + octI[ii]);
         ch.vCount += 6;
       }
 
       bouquetFlowers.push(flowerEntry);
-      if (isSleepyBud) wakeableBuds.push(flowerEntry);
+      if (isSleepyBud) {
+        budOpenArray[budSlot] = 0.34;
+        wakeableBuds.push(flowerEntry);
+      }
     }
 
     function addStemTube(controlPts, rng) {
@@ -2028,7 +2018,7 @@
           ch.budPos.push(px, py, pz);
           ch.norm.push(nx, ny, nz);
           ch.meta.push(STEM_M, 0, t, 0.85);
-          ch.tint.push(stemShade, 1.0, 1.0);
+          ch.tint.push(stemShade, 1.0, -1.0);
         }
       }
 
@@ -2042,18 +2032,17 @@
       ch.vCount += (segs + 1) * (sides + 1);
     }
 
-    // Build unified 3D Fibonacci Spherical Bouquet (Zero 2D Sandwich!)
     (function buildSphericalBouquet() {
       const rng = makeRng(2026);
       const domeCenter = [0.0, 0.56, 0.0];
       const knotCenter = [0.0, -0.16, 0.0];
       const totalFlowers = 96;
       const goldenAngle = 2.39996323;
+      let nextBudSlot = 0;
 
       for (let i = 0; i < totalFlowers; i++) {
-        // Fibonacci distribution covering full 360° upper sphere & lower collar (polar angle 0 -> 122°)
         const f = (i + 0.5) / totalFlowers;
-        const cosPhi = 1.0 - f * 1.54; // 1.0 (top crown) down to -0.54 (under-collar)
+        const cosPhi = 1.0 - f * 1.54;
         const sinPhi = Math.sqrt(Math.max(0.001, 1.0 - cosPhi * cosPhi));
         const theta = i * goldenAngle;
 
@@ -2061,7 +2050,6 @@
         const dirY = cosPhi;
         const dirZ = sinPhi * Math.sin(theta);
 
-        // True spherical 3D volume (equal X and Z depth = 0.72, height = 0.62)
         const radX = 0.74 + rng.uniform(-0.04, 0.04);
         const radY = 0.62 + rng.uniform(-0.03, 0.03);
         const radZ = 0.74 + rng.uniform(-0.04, 0.04);
@@ -2078,18 +2066,18 @@
           dirZ * 0.92 + rng.normal(0, 0.11)
         ]);
 
-        // Larger blossoms on crown & mid-dome, delicate smaller blossoms along lower skirt
         const isLowerCollar = cosPhi < -0.15;
         const sz = isLowerCollar ? rng.uniform(22, 32) : rng.uniform(29, 44);
         const sort = (i % 5 === 0) ? WHITE : ((i % 3 === 0) ? CREAM : PEACH);
         const lightMul = 0.84 + 0.20 * smoothstep(-0.3, 0.8, dirY);
 
-        // ~14 blossoms start as cute half-closed buds that wake up when tapped or swiped!
-        const isSleepyBud = (i % 7 === 3) && !isLowerCollar;
+        let budSlot = -1;
+        if ((i % 7 === 3) && !isLowerCollar && nextBudSlot < 16) {
+          budSlot = nextBudSlot++;
+        }
 
-        addVolumetricBlossom(place, axis, sz, sort, lightMul, isSleepyBud, makeRng(3000 + i * 19));
+        addVolumetricBlossom(place, axis, sz, sort, lightMul, budSlot, makeRng(3000 + i * 19));
 
-        // Curved 3D stem converging through the waist knot down to the cut bundle
         if (i % 2 === 0 || sz >= 34) {
           const head = v3Sub(place, v3Scale(axis, 0.14 * sz * WORLD_SCALE));
           const tie = [
@@ -2112,9 +2100,6 @@
     })();
 
     const solidChunksGPU = solidChunker.upload();
-    for (let i = 0; i < solidChunksGPU.length; i++) {
-      solidChunksGPU[i].idx = i;
-    }
 
     // =========================================================
     // 2. 360° VOLUMETRIC ORGANZA CONE WRAP, BOW LOOPS, TAILS & KNOT
@@ -2122,16 +2107,13 @@
     const organzaGPU = (function build360Organza() {
       const pos = [], norm = [], meta = [], idx = [];
       let vCount = 0;
-      const rng = makeRng(909);
 
-      // A) 360° Pleated Organza Florist Wrap Cone (surrounds stems in full 3D!)
       const coneU = 22, coneV = 48;
       const baseC = vCount;
       const cPts = new Float32Array((coneU + 1) * (coneV + 1) * 3);
-      const cNrm = new Float32Array((coneU + 1) * (coneV + 1) * 3);
 
       for (let ui = 0; ui <= coneU; ui++) {
-        const u = ui / coneU; // 0 = waist knot (-0.16), 1 = flared bottom hem (-0.86)
+        const u = ui / coneU;
         const y = -0.16 - u * 0.70;
         const baseR = 0.092 + Math.pow(u, 1.05) * 0.25;
         for (let vi = 0; vi <= coneV; vi++) {
@@ -2162,7 +2144,6 @@
       }
       vCount += (coneU + 1) * (coneV + 1);
 
-      // B) Volumetric 3D Bow Loops on Front (+Z) and Back (-Z) for true 360° beauty
       function add3DBowLoop(zSign, sideSign, rx, ry, tilt, zOff, bulge) {
         const uS = 24, vS = 10;
         const baseL = vCount;
@@ -2196,16 +2177,13 @@
         vCount += (uS + 1) * (vS + 1);
       }
 
-      // Front lush double bow
       add3DBowLoop( 1, -1, 0.38, 0.145, -0.22, 0.012, 0.085);
       add3DBowLoop( 1,  1, 0.38, 0.145,  0.22, 0.012, 0.085);
       add3DBowLoop( 1, -1, 0.26, 0.098, -0.38, 0.036, 0.060);
       add3DBowLoop( 1,  1, 0.26, 0.098,  0.38, 0.036, 0.060);
-      // Back sculptural bow
       add3DBowLoop(-1, -1, 0.34, 0.130, -0.24, 0.010, 0.075);
       add3DBowLoop(-1,  1, 0.34, 0.130,  0.24, 0.010, 0.075);
 
-      // C) Flowing 3D Organza Ribbon Tails draping down front & sides
       [-1, 1].forEach(side => {
         const uS = 28, vS = 10;
         const baseT = vCount;
@@ -2231,7 +2209,6 @@
         vCount += (uS + 1) * (vS + 1);
       });
 
-      // D) 360° Satin Waist Band & Front/Back Knots
       const bU = 6, bV = 32;
       const baseB = vCount;
       for (let ui = 0; ui <= bU; ui++) {
@@ -2347,12 +2324,10 @@
     // 4. INTERACTIVE 360° BUTTERFLIES (4 HIDDEN SECRETS + FINGER FOLLOW)
     // =========================================================
     const BUTTERFLY_SPECS = [
-      // 4 Secret 360° butterflies (Front, Left, Right, Back)
       { pos: [-0.36, 0.96,  0.54], sz: 108, head: [ 0.30,  0.94,  0.14], up: [-0.88,  0.22,  0.42], tint: 0.0,  spread: 0.48, alwaysFly: false, isSecret: true  },
       { pos: [-0.68, 0.56, -0.06], sz: 96,  head: [-0.15,  0.92, -0.35], up: [-0.92, -0.10, -0.38], tint: 0.35, spread: 0.68, alwaysFly: false, isSecret: true  },
       { pos: [ 0.66, 0.58,  0.08], sz: 102, head: [ 0.18,  0.92,  0.34], up: [ 0.92, -0.14,  0.36], tint: 0.85, spread: 0.64, alwaysFly: false, isSecret: true  },
       { pos: [ 0.04, 0.72, -0.68], sz: 104, head: [-0.25,  0.92, -0.28], up: [ 0.10,  0.32, -0.94], tint: 0.50, spread: 0.58, alwaysFly: false, isSecret: true  },
-      // Hero orbiting butterfly + perched companions
       { pos: [-0.18, 0.12,  0.76], sz: 94,  head: [-0.94,  0.30, -0.10], up: [ 0.24,  0.80,  0.55], tint: 0.55, spread: 0.92, alwaysFly: true,  isSecret: false },
       { pos: [ 0.42, 0.92,  0.46], sz: 112, head: [-0.34,  0.92,  0.20], up: [ 0.86,  0.40,  0.32], tint: 1.0,  spread: 0.72, alwaysFly: false, isSecret: false },
       { pos: [-0.46, 0.38, -0.52], sz: 84,  head: [ 0.28,  0.90, -0.32], up: [-0.82,  0.25, -0.50], tint: 0.25, spread: 0.52, alwaysFly: false, isSecret: false },
@@ -2405,7 +2380,7 @@
       };
     });
 
-    const MAX_DYNAMIC_FX = 260;
+    const MAX_DYNAMIC_FX = 240;
     const dynamicTrail = [];
     function pushTrailParticle(pos, isSpark = false) {
       dynamicTrail.push({
@@ -2439,7 +2414,6 @@
         secretsFoundCount++;
         for (let i = 0; i < 14; i++) pushTrailParticle(b.pos, true);
         if (secretsFoundCount === 4) {
-          // Celebratory 360° discovery dance: all butterflies take flight!
           windGust = 2.0;
           heroButterflies.forEach((hb, idx) => {
             setTimeout(() => { hb.flying = true; hb.flightTime = 0; hb.flightDuration = 11.0; }, idx * 95);
@@ -2450,7 +2424,7 @@
     }
 
     function spawnTempButterfly(worldPos) {
-      if (freedButterflies.length > 26) {
+      if (freedButterflies.length >= 20) {
         const ti = freedButterflies.findIndex(f => f.temporary);
         if (ti >= 0) freedButterflies.splice(ti, 1);
       }
@@ -2520,7 +2494,7 @@
     };
 
     // =========================================================
-    // MATRIX UTILITIES & 3D RAY/SCREEN UNPROJECTION
+    // MATRIX UTILITIES & 3D UNPROJECTION
     // =========================================================
     function mat4Perspective(fovRad, aspect, near, far) {
       const f = 1.0 / Math.tan(fovRad * 0.5);
@@ -2557,16 +2531,14 @@
       return { x: (cx/cw * 0.5 + 0.5) * W, y: (1.0 - (cy/cw * 0.5 + 0.5)) * H, w: cw };
     }
 
-    // Converts screen (sx, sy) at a given view-space distance into world 3D coordinates (for finger-following butterfly!)
     function screenToWorldAtDepth(sx, sy, viewDist, rotXVal, rotYVal, pivotYVal, aspect, fovRad) {
       const ndcX = (sx / Math.max(1, W)) * 2.0 - 1.0;
       const ndcY = 1.0 - (sy / Math.max(1, H)) * 2.0;
       const tanHalf = Math.tan(fovRad * 0.5);
       const vx = ndcX * viewDist * tanHalf * aspect;
       const vy = ndcY * viewDist * tanHalf;
-      const vz = 0.0; // relative to bouquet center plane
+      const vz = 0.0;
 
-      // Inverse rotation: R_y(-rotY) * R_x(-rotX)
       const cx = Math.cos(-rotXVal), sxR = Math.sin(-rotXVal);
       const y1 = vy * cx - vz * sxR;
       const z1 = vy * sxR + vz * cx;
@@ -2580,12 +2552,10 @@
     // =========================================================
     // 2D OVERLAY: HIDDEN ENVELOPE IN FLOWERS, SHOOTING WISH STAR & PETAL RAIN
     // =========================================================
-    // Envelope nestled among front-right blossoms (disappears forever once opened until page refresh!)
     const ENVELOPE_WORLD = [0.24, 0.36, 0.64];
     let envelopeOpened = false;
     let envelopeHit = { x: -999, y: -999, r: 34, visible: false };
 
-    // Occasional shooting wish star
     let shootingStar = null;
     let nextStarTimer = 4.5;
     let wishWhisperTimer = null;
@@ -2600,7 +2570,6 @@
       AudioEngine.flutterChime(5);
     }
 
-    // Double-tap / Shake floating petals & firefly shower
     const fallingPetals = [];
     function triggerPetalAndFireflyShower() {
       const pal = THEMES[activeThemeKey].petal2d;
@@ -2618,16 +2587,29 @@
           alpha: 0.72
         });
       }
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < 16; i++) {
         const fl = bouquetFlowers[Math.floor(Math.random() * bouquetFlowers.length)];
         pushTrailParticle(fl.place, true);
       }
     }
 
+    function drawRoundRect2D(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
     function draw2DOverlay(dt, elapsed, mvp) {
       fx2d.clearRect(0, 0, W, H);
 
-      // 1) Shooting wish star across dark starry sky
       nextStarTimer -= dt;
       if (nextStarTimer <= 0 && !shootingStar) {
         const fromLeft = Math.random() > 0.5;
@@ -2670,7 +2652,6 @@
         }
       }
 
-      // 2) Double-tap / Shake floating petals
       for (let i = fallingPetals.length - 1; i >= 0; i--) {
         const p = fallingPetals[i];
         p.x += p.vx + Math.sin(elapsed * 2.1 + p.phase) * 0.65;
@@ -2691,12 +2672,9 @@
         fx2d.restore();
       }
 
-      // 3) Hidden Miniature Wax-Sealed Envelope nestled inside the flowers (only until opened!)
       envelopeHit.visible = false;
       if (!envelopeOpened && globalBloom > 0.78) {
-        // Rotate ENVELOPE_WORLD around bouquet Y/X to check if it's facing the camera
         const cy = Math.cos(rotY), sy = Math.sin(rotY);
-        const rx = ENVELOPE_WORLD[0] * cy + ENVELOPE_WORLD[2] * sy;
         const rz = -ENVELOPE_WORLD[0] * sy + ENVELOPE_WORLD[2] * cy;
 
         if (rz > 0.12) {
@@ -2714,20 +2692,16 @@
             fx2d.rotate(-0.14 + Math.sin(elapsed * 1.6) * 0.05);
             fx2d.globalAlpha = frontFade * pulse;
 
-            // Soft golden aura so it peeks invitingly between the blossoms
             fx2d.shadowColor = "rgba(255, 206, 130, 0.90)";
             fx2d.shadowBlur = 14;
 
-            // Envelope body
             fx2d.fillStyle = "rgba(28, 16, 12, 0.92)";
             fx2d.strokeStyle = "rgba(255, 232, 204, 0.88)";
             fx2d.lineWidth = 1.15;
-            fx2d.beginPath();
-            fx2d.roundRect(-ew * 0.5, -eh * 0.5, ew, eh, 2.5);
+            drawRoundRect2D(fx2d, -ew * 0.5, -eh * 0.5, ew, eh, 2.5);
             fx2d.fill();
             fx2d.stroke();
 
-            // Envelope flap lines
             fx2d.shadowBlur = 0;
             fx2d.beginPath();
             fx2d.moveTo(-ew * 0.5, -eh * 0.5);
@@ -2735,7 +2709,6 @@
             fx2d.lineTo(ew * 0.5, -eh * 0.5);
             fx2d.stroke();
 
-            // Tiny rose-gold wax heart seal
             fx2d.fillStyle = "#ff5e8e";
             fx2d.beginPath();
             fx2d.arc(0, eh * 0.06, 2.6, 0, TAU);
@@ -2814,6 +2787,7 @@
       gl.uniform1f(sLoc.uTime, elapsed);
       gl.uniform1f(sLoc.uGust, windGust);
       gl.uniform1f(sLoc.uGlobalBloom, globalBloom);
+      gl.uniform1fv(sLoc.uBudOpen, budOpenArray);
       gl.uniform1f(sLoc.uKindPass, kindPass);
       gl.uniform3fv(sLoc.uPetalBase0, liveTheme.pBase[0]);
       gl.uniform3fv(sLoc.uPetalBase1, liveTheme.pBase[1]);
@@ -2917,7 +2891,7 @@
     }
 
     // =========================================================
-    // LIVE ANIMATION, BUD WAKING, FINGER BUTTERFLY & HUD STATE
+    // LIVE ANIMATION, BUD WAKING (UNIFORM-ONLY), FINGER BUTTERFLY & HUD
     // =========================================================
     let rotY = 0.0, rotX = 0.06;
     let targetRotY = 0.0, targetRotX = 0.06;
@@ -2942,30 +2916,18 @@
     let hudTick = 0;
 
     function updateBudsAndButterflies(dt, elapsed, mvp) {
-      // 1) Smoothly animate sleepy buds that have been awakened by touch/swipe
-      const dirtyChunks = new Set();
+      // 1) Update bud open values in 16-float uniform array (ZERO bufferSubData!)
       for (const fl of wakeableBuds) {
         if (Math.abs(fl.openTarget - fl.openCur) > 0.002) {
           fl.openCur += (fl.openTarget - fl.openCur) * 0.09;
-          for (const ref of fl.tintRefs) {
-            const arr = ref.chunk.rawTint;
-            for (let k = 0; k < ref.count; k++) {
-              arr[ref.start + k * 3 + 2] = fl.openCur;
-            }
-            dirtyChunks.add(ref.chunk);
-          }
+          budOpenArray[fl.budSlot] = fl.openCur;
         }
         const scr = projectToScreen(mvp, fl.place);
         fl.screenX = scr ? scr.x : -999;
         fl.screenY = scr ? scr.y : -999;
       }
 
-      dirtyChunks.forEach(ch => {
-        gl.bindBuffer(gl.ARRAY_BUFFER, ch.tint);
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, ch.rawTint);
-      });
-
-      // 2) Update butterflies (including finger-following butterfly!)
+      // 2) Update butterflies
       let aloftCount = 0;
       activeLightButterfly = heroButterflies[4];
 
@@ -3051,7 +3013,7 @@
           f.pos[1] += dt * f.speed;
           f.pos[0] += Math.sin(elapsed * 2.4 + f.phase) * dt * 0.16;
           f.pos[2] += Math.cos(elapsed * 2.0 + f.phase) * dt * 0.14;
-          f.life -= dt * 0.14;
+          f.life -= dt * 0.18;
           if (Math.random() < 0.25) pushTrailParticle(f.pos, false);
           if (f.life <= 0) freedButterflies.splice(i, 1);
         } else {
@@ -3117,7 +3079,6 @@
       const elapsed = (now - startTime) / 1000;
       trailAcc += dt;
 
-      // Smooth 0% -> 100% botanical blooming entrance over first 2.6 seconds
       const rawBloom = clamp(elapsed / 2.6, 0, 1);
       globalBloom = 1.0 - Math.pow(1.0 - rawBloom, 2.6);
 
@@ -3173,21 +3134,18 @@
         return;
       }
 
-      // ---- PASS 1: Full-Color 3D Beauty Scene -> sceneFBO ----
       gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFBO.fb);
       gl.viewport(0, 0, sceneFBO.w, sceneFBO.h);
       gl.clearColor(0, 0, 0, 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       renderWorldPass(0.0, elapsed, mv, proj, normMat3, focalPx, dynCount);
 
-      // ---- PASS 2: 3D Spherical Coordinate & Material ID Pass -> kindFBO ----
       gl.bindFramebuffer(gl.FRAMEBUFFER, kindFBO.fb);
       gl.viewport(0, 0, kindFBO.w, kindFBO.h);
       gl.clearColor(0, 0, 0, 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       renderWorldPass(1.0, elapsed, mv, proj, normMat3, focalPx, dynCount);
 
-      // ---- PASS 3-6: Two-Scale Warm Golden Bloom ----
       gl.disable(gl.DEPTH_TEST);
       gl.disable(gl.BLEND);
       gl.activeTexture(gl.TEXTURE0);
@@ -3233,7 +3191,6 @@
       gl.uniform2f(gl.getUniformLocation(blurProg, "uDir"), 0.0, 2.8 / bloomWideA.h);
       drawFullscreenQuad(blurProg);
 
-      // ---- PASS 7: FINAL GPU "PAINTER" 3D-WRAPPED CYRILLIC TAPESTRY ----
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.useProgram(painterProg);
@@ -3270,13 +3227,7 @@
     }
 
     // =========================================================
-    // TOUCH / MOUSE INTERACTIONS:
-    // - Tap hidden envelope -> opens note & vanishes until page refresh
-    // - Tap shooting wish star -> "загадай желание ♥"
-    // - Tap butterfly -> flies & reveals 360° secrets (0/4)
-    // - Tap/swipe sleepy buds -> wakes them up with golden light wave
-    // - Hold finger -> nearest butterfly perches on fingertip & follows!
-    // - Double-tap or shake -> petal & firefly shower!
+    // TOUCH / MOUSE INTERACTIONS
     // =========================================================
     let isDragging = false, dragDist = 0, lastX = 0, lastY = 0;
     let pinchDist0 = 0, pinchZoom0 = 1.0;
@@ -3335,6 +3286,13 @@
       fingerButterfly = null;
     }
 
+    function resetPointerState() {
+      clearTimeout(holdTimer);
+      releaseFingerButterfly();
+      isDragging = false;
+      pinchDist0 = 0;
+    }
+
     function handleTap(sx, sy) {
       const now = performance.now();
       const isDoubleTap = (now - lastTapTime) < 300;
@@ -3347,7 +3305,6 @@
         return;
       }
 
-      // 1) Hidden Envelope inside the flowers (one-time discovery until refresh!)
       if (envelopeHit.visible && !envelopeOpened && Math.hypot(sx - envelopeHit.x, sy - envelopeHit.y) < envelopeHit.r) {
         envelopeOpened = true;
         envelopeHit.visible = false;
@@ -3357,14 +3314,12 @@
         return;
       }
 
-      // 2) Shooting Wish Star
       if (shootingStar && Math.hypot(sx - shootingStar.x, sy - shootingStar.y) < 58) {
         shootingStar = null;
         triggerWishWhisper();
         return;
       }
 
-      // 3) Tap any Butterfly (triggers flight & 360° secret discovery)
       let closestB = null, bestD = 56;
       for (const b of heroButterflies) {
         const d = Math.hypot(sx - b.screenX, sy - b.screenY);
@@ -3376,7 +3331,6 @@
         return;
       }
 
-      // 4) Tap Sleepy Bud or Bouquet Blossom -> wakes bud & ripples golden light
       wakeNearbyBuds(sx, sy);
       windGust = Math.min(1.8, windGust + 0.90);
       const fl = bouquetFlowers[Math.floor(Math.random() * bouquetFlowers.length)];
@@ -3506,7 +3460,9 @@
       }
     });
 
-    // Gentle phone shake detection for petal & firefly breeze
+    canvas.addEventListener("touchcancel", resetPointerState);
+    window.addEventListener("blur", resetPointerState);
+
     let lastShakeTime = 0;
     window.addEventListener("devicemotion", e => {
       const acc = e.accelerationIncludingGravity;
