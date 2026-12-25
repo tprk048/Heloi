@@ -49,6 +49,17 @@
       cursor: grabbing;
     }
 
+    /* Hidden Cyrillic preload trigger so browser fetches Cyrillic JetBrains Mono immediately */
+    .font-preload {
+      position: fixed;
+      opacity: 0;
+      pointer-events: none;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 700;
+      font-size: 10px;
+      z-index: -1;
+    }
+
     .bottom-hud {
       position: fixed;
       left: max(16px, env(safe-area-inset-left));
@@ -283,9 +294,10 @@
   </style>
 </head>
 <body class="notranslate" translate="no">
+  <span class="font-preload" aria-hidden="true">абвгдеёжзийклмнопрстуфхцчшщъыьэюя·♥*+</span>
   <canvas id="glCanvas"></canvas>
 
-  <div class="hint-toast" id="hintToast">drag 360&deg; &middot; tap butterflies &middot; pinch to read</div>
+  <div class="hint-toast" id="hintToast">drag 360&deg; &middot; tap butterflies &middot; zoom to read</div>
 
   <div class="bottom-hud">
     <div class="hud-stats" id="btnNote" title="Open note">
@@ -316,11 +328,11 @@
       <div class="letter-title">Для моей принцессы Инессы</div>
       <div class="letter-rule"></div>
       <div class="letter-body">Живые цветы однажды увянут,
-но этот букет я соткал из света, бабочек и твоего имени —
+но этот букет я соткал из света, бабочек и нежных слов для тебя —
 чтобы он цвёл для тебя вечно.
 
 Приблизь любой цветок или коснись бабочки —
-и они оживут для тебя.
+в каждом уголке спрятано своё тёплое слово.
 
 Навсегда твой.</div>
       <button class="letter-close" id="btnCloseModal">close</button>
@@ -328,6 +340,46 @@
   </div>
 
   <script>
+    // =========================================================
+    // 135 UNIQUE RUSSIAN LOVE WORDS & ENDEARMENTS (BY REGION)
+    // =========================================================
+    const PETAL_WORDS_RU = [
+      "инесса", "принцесса", "люблю тебя", "нежность", "солнышко",
+      "родная", "счастье", "любимая", "ласточка", "звёздочка",
+      "радость", "красавица", "чудо моё", "сердечко", "милая",
+      "прекрасная", "ангелочек", "цветочек", "сокровище", "вдохновение",
+      "мечта моя", "ты мой свет", "душа моя", "тёплая", "сияние",
+      "улыбка", "забота", "ласковая", "волшебная", "единственная",
+      "бесценная", "очарование", "гармония", "искорка", "лепесток",
+      "рассвет", "лучик", "жемчужина", "котик мой", "зайка",
+      "сладкая", "дорогая", "неземная", "весна моя", "теплота",
+      "вселенная", "восхищение", "благодарность", "уютная", "светлая",
+      "искренняя", "сказка моя", "моя муза", "золотая", "драгоценная",
+      "обнимаю", "целую", "берегу тебя", "ты моё всё", "рядом всегда",
+      "скучаю", "жду встречи", "моя судьба", "навеки", "нежная"
+    ];
+
+    const WING_WORDS_RU = [
+      "моя принцесса", "бабочка", "лёгкость", "крылья любви", "полёт мечты",
+      "инесса ♥", "сияй всегда", "звёздный свет", "тёплый ветер", "золотой луч",
+      "нежный шёпот", "моё чудо", "свет души", "дыхание весны", "маяк мой",
+      "небо моё", "птичка моя", "огонёк", "солнечная", "трепет",
+      "невесомость", "магия", "искра", "звезда моя", "воздушная",
+      "мелодия", "сияющая", "моя радость", "светлячок", "красота",
+      "лети ко мне", "тихое счастье", "вдохновляешь", "моё тепло", "цвети",
+      "навсегда ♥"
+    ];
+
+    const RIBBON_WORDS_RU = [
+      "навсегда твой", "для инессы", "моё сердце", "любовь моя", "вместе навсегда",
+      "храни улыбку", "ты особенная", "мой дом", "верность", "обещание",
+      "доверие", "поддержка", "бесконечность", "вечность", "притяжение",
+      "родство душ", "мир для двоих", "твои глаза", "твой смех", "твои руки",
+      "каждый миг", "судьба свела", "только ты", "в мыслях ты", "тепло сердец",
+      "нить судьбы", "шёлковый сон", "нежный взгляд", "искры счастья", "люблю сильнее",
+      "живу тобой", "с тобой легко", "лучшая на свете", "моя королева"
+    ];
+
     // =========================================================
     // COLOR PALETTES
     // =========================================================
@@ -660,18 +712,6 @@
 
     const NONE_M = 0, PETAL_M = 1, POLLEN_M = 2, STEM_M = 3, ORGANZA_M = 4, WING_M = 5, DUST_M = 6, SPARK_M = 7;
 
-    const MATERIAL_WORDS = [
-      "                ",
-      "inessa·blossoms·",
-      "pollen·gold·sun·",
-      "stem·bloom·stem·",
-      "forever·organza·",
-      "princessa·wings·",
-      "·*·*·*·*·*·*·*·*",
-      "*+·*+·*+·*+·*+·*"
-    ];
-    const EDGE_GLYPHS = ["-", "/", "|", "\\", "=", "(", ")", "~"];
-
     // =========================================================
     // WEBGL SETUP + SAFE FBO PIPELINE
     // =========================================================
@@ -763,11 +803,18 @@
     resize();
 
     // =========================================================
-    // MONOSPACE FONT ATLAS + MATERIAL WORD LOOKUP TEXTURE
+    // FULL CYRILLIC MONOSPACE FONT ATLAS + 256x256 UNIQUE RUSSIAN TAPESTRY
     // =========================================================
-    const ALL_CHARS = [...new Set([" ", ...MATERIAL_WORDS.join(""), ...EDGE_GLYPHS])];
+    const CYRILLIC_ALPHABET = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя";
+    const EDGE_GLYPHS = ["-", "/", "|", "\\"];
+    const ALL_CHARS = [...new Set([" ", ...CYRILLIC_ALPHABET, "·", "♥", "*", "+", ...EDGE_GLYPHS])];
+    const CHAR_TO_SLOT = Object.fromEntries(ALL_CHARS.map((ch, i) => [ch, i]));
+
     const ATLAS_SLOTS = 64;
-    const EDGE_START_IDX = ALL_CHARS.indexOf(EDGE_GLYPHS[0]);
+    const EDGE_START_IDX = CHAR_TO_SLOT["-"];
+    const DOT_SLOT = CHAR_TO_SLOT["·"];
+    const STAR_SLOT = CHAR_TO_SLOT["*"];
+    const PLUS_SLOT = CHAR_TO_SLOT["+"];
 
     const fontAtlasTex = gl.createTexture();
     const wordMapTex = gl.createTexture();
@@ -775,7 +822,7 @@
     function buildFontAtlas() {
       const cellW = 32, cellH = 48;
       const c = document.createElement("canvas");
-      c.width = ATLAS_SLOTS * cellW;
+      c.width = ATLAS_SLOTS * cellW; // 2048
       c.height = 64;
       const g = c.getContext("2d");
       g.clearRect(0, 0, c.width, c.height);
@@ -783,11 +830,22 @@
       g.fillStyle = "#ffffff";
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.font = '700 38px "JetBrains Mono", Consolas, Menlo, monospace';
+      const baseFont = '700 34px "JetBrains Mono", Consolas, Menlo, monospace';
+      g.font = baseFont;
 
       ALL_CHARS.forEach((ch, idx) => {
         if (idx >= ATLAS_SLOTS) return;
-        g.fillText(ch, idx * cellW + cellW * 0.5, cellH * 0.54);
+        const cx = idx * cellW + cellW * 0.5;
+        const cy = cellH * 0.54;
+        const w = g.measureText(ch).width;
+        g.save();
+        g.translate(cx, cy);
+        // Safely fit wide Cyrillic letters (ж, ш, щ, ю) cleanly inside 32px cell without clipping
+        if (w > 27) {
+          g.scale(27 / w, 1.0);
+        }
+        g.fillText(ch, 0, 0);
+        g.restore();
       });
 
       gl.activeTexture(gl.TEXTURE0);
@@ -802,33 +860,75 @@
       gl.bindTexture(gl.TEXTURE_2D, null);
     }
 
-    function buildWordMap() {
-      const data = new Uint8Array(16 * 8 * 4);
-      for (let kind = 0; kind < 8; kind++) {
-        const word = MATERIAL_WORDS[kind];
-        for (let col = 0; col < 16; col++) {
-          const ch = word[col % word.length];
-          const slot = Math.max(0, ALL_CHARS.indexOf(ch));
-          const off = (kind * 16 + col) * 4;
-          data[off]     = slot;
-          data[off + 1] = 0;
-          data[off + 2] = 0;
-          data[off + 3] = 255;
+    // Builds a 256x256 texture where every row & corner has non-repeating shuffled Russian endearments!
+    function buildRussianTapestryMap() {
+      const SIZE = 256;
+      const data = new Uint8Array(SIZE * SIZE * 4);
+
+      function fillChannel(wordList, channelOffset, seed) {
+        const rng = makeRng(seed);
+        let queue = [];
+        let lastWord = "";
+
+        const nextWord = () => {
+          if (queue.length === 0) {
+            queue = [...wordList];
+            for (let i = queue.length - 1; i > 0; i--) {
+              const j = rng.int(i + 1);
+              const tmp = queue[i]; queue[i] = queue[j]; queue[j] = tmp;
+            }
+            // Prevent same word appearing twice across shuffle boundary
+            if (queue[0] === lastWord && queue.length > 1) {
+              const tmp = queue[0]; queue[0] = queue[queue.length - 1]; queue[queue.length - 1] = tmp;
+            }
+          }
+          lastWord = queue.shift();
+          return lastWord;
+        };
+
+        let buf = "";
+        for (let r = 0; r < SIZE; r++) {
+          // Slight natural start offset per row so vertical columns never form repetitive stripes
+          buf = buf.trimStart();
+          while (buf.length < SIZE + 24) {
+            buf += nextWord() + " · ";
+          }
+          const line = buf.slice(0, SIZE);
+          // Advance buffer cleanly to next word boundary so every row starts on a fresh word/fragment
+          const nextSep = buf.indexOf("·", Math.floor(SIZE * 0.65));
+          buf = nextSep > 0 ? buf.slice(nextSep + 2) : buf.slice(SIZE);
+
+          for (let c = 0; c < SIZE; c++) {
+            const ch = line[c] || " ";
+            const slot = CHAR_TO_SLOT[ch] !== undefined ? CHAR_TO_SLOT[ch] : 0;
+            data[(r * SIZE + c) * 4 + channelOffset] = slot;
+          }
         }
       }
+
+      // Initialize alpha to 255
+      for (let i = 3; i < data.length; i += 4) data[i] = 255;
+
+      fillChannel(PETAL_WORDS_RU,  0, 7711); // R: Blossoms & Petals (65 unique words)
+      fillChannel(WING_WORDS_RU,   1, 8822); // G: Butterflies & Pollen (36 unique words)
+      fillChannel(RIBBON_WORDS_RU, 2, 9933); // B: Organza Ribbon & Stems (34 unique words)
+
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, wordMapTex);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 16, 8, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SIZE, SIZE, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
       gl.bindTexture(gl.TEXTURE_2D, null);
     }
 
     buildFontAtlas();
-    buildWordMap();
-    if (document.fonts && document.fonts.ready) {
+    buildRussianTapestryMap();
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load('700 34px "JetBrains Mono"', CYRILLIC_ALPHABET)
+        .then(buildFontAtlas)
+        .catch(() => {});
       document.fonts.ready.then(buildFontAtlas);
     }
 
@@ -874,7 +974,7 @@
     }
 
     // =========================================================
-    // SHADER 1: 3D BLOSSOMS, ANTHERS & STEMS (100% NaN-FREE!)
+    // SHADER 1: 3D BLOSSOMS, ANTHERS & STEMS
     // =========================================================
     const SOLID_VS = `
       attribute vec3 aPos;
@@ -1013,7 +1113,7 @@
     `;
 
     // =========================================================
-    // SHADER 2: TRANSLUCENT RIPPLING ORGANZA RIBBON & KNOT (100% NaN-FREE!)
+    // SHADER 2: TRANSLUCENT RIPPLING ORGANZA RIBBON & KNOT
     // =========================================================
     const ORGANZA_VS = `
       attribute vec3 aPos;
@@ -1146,7 +1246,7 @@
     `;
 
     // =========================================================
-    // SHADER 3: TRANSLUCENT PROCEDURALLY-VEINED 3D BUTTERFLY WINGS (100% NaN-FREE!)
+    // SHADER 3: TRANSLUCENT PROCEDURALLY-VEINED 3D BUTTERFLY WINGS
     // =========================================================
     const WING_VS = `
       attribute vec3 aPos;
@@ -1264,7 +1364,7 @@
     `;
 
     // =========================================================
-    // SHADER 4: STARS, GOLDEN DUST, TRAILS & 4-POINT SPARKLES (100% NaN-FREE!)
+    // SHADER 4: STARS, GOLDEN DUST, TRAILS & 4-POINT SPARKLES
     // =========================================================
     const FX_VS = `
       attribute vec3 aPos;
@@ -1347,7 +1447,7 @@
     `;
 
     // =========================================================
-    // SHADER 5, 6, 7: BLOOM + OPTIMIZED 100% NaN-FREE "PAINTER" COMPOSITOR
+    // SHADER 5, 6, 7: BLOOM + 256x256 UNIQUE RUSSIAN "PAINTER" COMPOSITOR
     // =========================================================
     const QUAD_VS = `
       attribute vec2 aQuad;
@@ -1411,6 +1511,10 @@
       uniform vec3 uBloomTint;
       uniform float uAtlasSlots;
       uniform float uEdgeStart;
+      uniform float uDotSlot;
+      uniform float uStarSlot;
+      uniform float uPlusSlot;
+      uniform float uZoom;
 
       varying vec2 vUV;
 
@@ -1437,13 +1541,11 @@
         vec2 cellStep = 1.0 / uGridDims;
         vec2 cellCenter = (cellIdx + 0.5) * cellStep;
 
-        // Sample smooth multi-scale bloom ONCE (3.5x faster & crisp!)
         vec3 gTight = texture2D(uBloomTight, vUV).rgb;
         vec3 gWide  = texture2D(uBloomWide, vUV).rgb;
         vec3 glow = max((0.32 * gTight + 0.42 * gWide) * uBloomTint - vec3(0.003), vec3(0.0));
         vec3 glowAdd = 0.25 * glow;
 
-        // 5-tap sub-cell beauty sampling + 4-tap unsharp neighborhood
         vec2 off = cellStep * 0.28;
         vec3 cTL  = texture2D(uScene, cellCenter + vec2(-off.x,  off.y)).rgb + glowAdd;
         vec3 cTR  = texture2D(uScene, cellCenter + vec2( off.x,  off.y)).rgb + glowAdd;
@@ -1470,16 +1572,40 @@
         float kind = clamp(floor(rawKind + 0.5), 0.0, 7.0);
         if (kind < 0.5) kind = 6.0;
 
+        // Read unique Russian love word letter from 256x256 3-channel tapestry!
+        vec2 mapUV = (vec2(mod(col, 256.0), mod(row, 256.0)) + 0.5) / 256.0;
+        vec4 tap = texture2D(uWordMap, mapUV);
+
+        float slot;
+        if (kind < 1.5) {
+          // Blossoms & Petals -> R channel (65 unique Russian words)
+          slot = floor(tap.r * 255.0 + 0.5);
+        } else if (kind < 2.5 || (kind > 4.5 && kind < 5.5)) {
+          // Butterflies & Golden Pollen -> G channel (36 unique Russian words)
+          slot = floor(tap.g * 255.0 + 0.5);
+        } else if (kind < 4.5) {
+          // Organza Ribbon & Stems -> B channel (34 unique Russian words)
+          slot = floor(tap.b * 255.0 + 0.5);
+        } else if (kind > 6.5) {
+          // 4-point sparkles
+          slot = (mod(col + row, 2.0) < 0.5) ? uStarSlot : uPlusSlot;
+        } else {
+          // Sky stars & golden dust
+          slot = (mod(col + 3.0 * row, 3.0) < 0.5) ? uDotSlot : uStarSlot;
+        }
+
+        // Sharp ASCII edge contours at full bouquet view; smoothly yield on zoom so Russian words stay 100% intact!
         float lTL = dot(cTL, LUMA), lTR = dot(cTR, LUMA), lBL = dot(cBL, LUMA), lBR = dot(cBR, LUMA);
         float hiL = max(max(lTL, lTR), max(lBL, lBR));
         float loL = min(min(lTL, lTR), min(lBL, lBR));
-        float isEdge = step(max(0.07, 0.26 * hiL), hiL - loL) * step(kind, 6.5);
-
-        float wCol = mod(col + 5.0 * row, 16.0);
-        float slot = floor(texture2D(uWordMap, vec2((wCol + 0.5) / 16.0, (kind + 0.5) / 8.0)).r * 255.0 + 0.5);
+        float zoomRead = smoothstep(1.35, 2.15, uZoom);
+        float edgeGate = mix(max(0.07, 0.26 * hiL), max(0.32, 0.72 * hiL), zoomRead);
+        float isEdge = step(edgeGate, hiL - loL) * step(kind, 5.5) * step(uZoom, 2.25);
 
         vec3 front = expose(sharpCol);
-        vec3 back  = front * 0.62;
+        // Slightly increase letter-to-background contrast when zoomed in for effortless Cyrillic reading
+        float cellFill = mix(0.62, 0.48, zoomRead);
+        vec3 back = front * cellFill;
 
         if (isEdge > 0.5) {
           float gx = (lTR + lBR) - (lTL + lBL);
@@ -1495,7 +1621,7 @@
           vec3 loCol = (lTL <= lTR && lTL <= lBL && lTL <= lBR) ? cTL
                      : ((lTR <= lBL && lTR <= lBR) ? cTR : ((lBL <= lBR) ? cBL : cBR));
           front = expose(hiCol * 1.12);
-          back  = expose(loCol + (avgCol - loCol) * 0.35) * 0.62;
+          back  = expose(loCol + (avgCol - loCol) * 0.35) * cellFill;
         }
 
         vec2 atlasUV = vec2(
@@ -1601,7 +1727,11 @@
       uGridDims: gl.getUniformLocation(painterProg, "uGridDims"),
       uBloomTint: gl.getUniformLocation(painterProg, "uBloomTint"),
       uAtlasSlots: gl.getUniformLocation(painterProg, "uAtlasSlots"),
-      uEdgeStart: gl.getUniformLocation(painterProg, "uEdgeStart")
+      uEdgeStart: gl.getUniformLocation(painterProg, "uEdgeStart"),
+      uDotSlot: gl.getUniformLocation(painterProg, "uDotSlot"),
+      uStarSlot: gl.getUniformLocation(painterProg, "uStarSlot"),
+      uPlusSlot: gl.getUniformLocation(painterProg, "uPlusSlot"),
+      uZoom: gl.getUniformLocation(painterProg, "uZoom")
     };
 
     // =========================================================
@@ -2333,7 +2463,6 @@
       gl.enable(gl.DEPTH_TEST);
       gl.disable(gl.CULL_FACE);
 
-      // 1) Solid 3D Blossoms, Golden Anthers & Stems
       gl.disable(gl.BLEND);
       gl.depthMask(true);
       gl.useProgram(solidProg);
@@ -2367,7 +2496,6 @@
         gl.drawElements(gl.TRIANGLES, ch.idxCount, gl.UNSIGNED_SHORT, 0);
       }
 
-      // 2) Translucent Rippling Organza Bow & Flowing Tails
       if (kindPass < 0.5) {
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -2396,7 +2524,6 @@
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, organzaGPU.ib);
       gl.drawElements(gl.TRIANGLES, organzaGPU.idxCount, gl.UNSIGNED_SHORT, 0);
 
-      // 3) Articulated 3D Veined Butterflies
       for (const b of heroButterflies) {
         const beatAmp  = b.flying ? 0.55 : 0.14;
         const spread = clamp(b.baseSpread + Math.sin(b.flapPhase) * beatAmp, 0.14, 1.38);
@@ -2411,7 +2538,6 @@
         drawButterflyMesh(f.pos, head, up, f.size, spread, 0.82, f.life, 1.28, false, kindPass, mv, proj, normMat3);
       }
 
-      // 4) Additive Sky Stars, Golden Pollen Dust, Butterfly Trails & 4-Point Sparkles
       if (kindPass < 0.5) {
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.ONE, gl.ONE);
@@ -2640,12 +2766,9 @@
       ]);
 
       const dynCount = updateButterflies(dt, elapsed, mvp);
-
-      // Clear all bound textures before FBO passes (prevents ANGLE feedback loops!)
       unbindAllTextures();
 
       if (!fbosReady) {
-        // Direct screen fallback if GPU rejects offscreen FBOs
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.clearColor(0, 0, 0, 1);
@@ -2715,7 +2838,7 @@
       gl.uniform2f(gl.getUniformLocation(blurProg, "uDir"), 0.0, 2.8 / bloomWideA.h);
       drawFullscreenQuad(blurProg);
 
-      // ---- PASS 7: FINAL GPU "PAINTER" MONOSPACE CHARACTER GRID COMPOSITE ----
+      // ---- PASS 7: FINAL GPU "PAINTER" CYRILLIC CHARACTER TAPESTRY ----
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.useProgram(painterProg);
@@ -2742,6 +2865,10 @@
       gl.uniform3fv(pLoc.uBloomTint, liveTheme.bloomTint);
       gl.uniform1f(pLoc.uAtlasSlots, ATLAS_SLOTS);
       gl.uniform1f(pLoc.uEdgeStart, EDGE_START_IDX);
+      gl.uniform1f(pLoc.uDotSlot, DOT_SLOT);
+      gl.uniform1f(pLoc.uStarSlot, STAR_SLOT);
+      gl.uniform1f(pLoc.uPlusSlot, PLUS_SLOT);
+      gl.uniform1f(pLoc.uZoom, zoom);
       drawFullscreenQuad(painterProg);
 
       requestAnimationFrame(render);
