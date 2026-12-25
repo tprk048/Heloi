@@ -1,11 +1,22 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="robots" content="noindex, nofollow" />
   <title>For My Princessa Inessa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Inter:wght@300;400&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --ink: rgba(246, 236, 240, 0.90);
+      --ink-soft: rgba(246, 236, 240, 0.46);
+      --ink-faint: rgba(246, 236, 240, 0.24);
+      --line: rgba(246, 230, 237, 0.16);
+      --accent: #d96b93;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -18,9 +29,10 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #060205;
-      font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
-      color: #f7eaf0;
+      background: #050204;
+      color: var(--ink);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
 
     #glCanvas, #uiCanvas {
@@ -31,156 +43,229 @@
       display: block;
     }
 
-    #uiCanvas {
-      pointer-events: none;
-      z-index: 2;
-    }
-
     #glCanvas {
+      z-index: 1;
       touch-action: none;
       cursor: grab;
-      z-index: 1;
     }
 
     #glCanvas:active {
       cursor: grabbing;
     }
 
-    .top-message {
+    #uiCanvas {
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Subtle photographic vignette & fine film grain */
+    .vignette {
       position: fixed;
-      top: max(18px, env(safe-area-inset-top));
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 44%, transparent 38%, rgba(4, 1, 3, 0.62) 100%);
+    }
+
+    .grain {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Editorial Top Line */
+    .top-bar {
+      position: fixed;
+      top: max(22px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90%;
+      text-align: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .top-message {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-weight: 300;
+      font-size: clamp(18px, 4.6vw, 24px);
+      letter-spacing: 0.04em;
+      color: rgba(250, 238, 243, 0.88);
+      min-height: 28px;
+      transition: opacity 0.6s ease;
+    }
+
+    .top-message.dimmed {
+      opacity: 0.25;
+    }
+
+    /* Minimalist Bottom Chrome */
+    .bottom-chrome {
+      position: fixed;
+      bottom: max(18px, env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
       width: 92%;
-      text-align: center;
-      font-size: clamp(13px, 3.5vw, 17px);
-      letter-spacing: 0.08em;
-      color: rgba(255, 226, 238, 0.92);
-      text-shadow: 0 0 14px rgba(255, 65, 140, 0.4);
-      pointer-events: none;
-      z-index: 10;
-      min-height: 22px;
-    }
-
-    .bottom-area {
-      position: fixed;
-      bottom: max(14px, env(safe-area-inset-bottom));
-      left: 50%;
-      transform: translateX(-50%);
-      width: 94%;
-      max-width: 430px;
+      max-width: 440px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 9px;
+      gap: 12px;
       z-index: 10;
       pointer-events: none;
     }
 
-    .bottom-message {
-      font-size: clamp(13px, 3.5vw, 16px);
-      letter-spacing: 0.1em;
-      color: rgba(255, 228, 240, 0.92);
-      text-shadow: 0 0 12px rgba(255, 65, 140, 0.35);
-      min-height: 20px;
-      text-align: center;
-    }
-
-    .heart-pulse {
-      display: inline-block;
-      color: var(--heart, #ff4588);
-      animation: heartbeat 1.5s infinite ease-in-out;
-      margin-left: 5px;
-    }
-
-    @keyframes heartbeat {
-      0%, 100% { transform: scale(1); }
-      25% { transform: scale(1.26); }
-      45% { transform: scale(1); }
-      65% { transform: scale(1.16); }
-    }
-
-    .hint {
-      font-size: 10.5px;
-      letter-spacing: 0.05em;
-      color: rgba(255, 215, 232, 0.42);
-      text-align: center;
-      transition: opacity 1.2s ease;
-    }
-
-    .controls {
+    .signature-row {
       display: flex;
-      flex-wrap: nowrap;
-      justify-content: center;
+      flex-direction: column;
       align-items: center;
-      gap: 7px;
+      gap: 4px;
+      min-height: 36px;
+      transition: opacity 0.45s ease;
+    }
+
+    .bottom-message {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-weight: 300;
+      font-size: clamp(16px, 4.2vw, 20px);
+      letter-spacing: 0.06em;
+      color: rgba(248, 234, 240, 0.84);
+      min-height: 22px;
+    }
+
+    .micro-hint {
+      font-size: 9.5px;
+      font-weight: 300;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      transition: opacity 1s ease;
+      text-align: center;
+    }
+
+    .hairline-dock {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
       pointer-events: auto;
     }
 
-    .btn {
-      background: rgba(14, 5, 11, 0.72);
-      border: 1px solid rgba(255, 170, 208, 0.25);
-      color: rgba(255, 234, 244, 0.9);
-      padding: 7px 12px;
-      border-radius: 999px;
-      font-family: inherit;
-      font-size: 11px;
-      letter-spacing: 0.04em;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.2s ease;
-    }
-
-    .btn:hover, .btn.active {
-      background: rgba(255, 68, 138, 0.24);
-      border-color: rgba(255, 130, 185, 0.75);
-      box-shadow: 0 0 14px rgba(255, 68, 138, 0.3);
-      color: #fff;
-    }
-
-    .theme-dots {
-      display: inline-flex;
+    .dock-group {
+      display: flex;
       align-items: center;
-      gap: 7px;
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: rgba(14, 5, 11, 0.72);
-      border: 1px solid rgba(255, 170, 208, 0.22);
-      backdrop-filter: blur(10px);
+      gap: 14px;
     }
 
-    .dot {
-      width: 13px;
-      height: 13px;
-      border-radius: 50%;
-      border: 1.5px solid rgba(255, 255, 255, 0.38);
+    .text-btn {
+      background: none;
+      border: none;
+      color: var(--ink-soft);
+      font-family: "Inter", sans-serif;
+      font-size: 10px;
+      font-weight: 300;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
       cursor: pointer;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      padding: 4px 2px;
+      transition: color 0.25s ease;
+      white-space: nowrap;
     }
 
-    .dot.active {
-      transform: scale(1.22);
-      border-color: #fff;
-      box-shadow: 0 0 8px currentColor;
+    .text-btn:hover,
+    .text-btn.active {
+      color: var(--ink);
     }
 
-    /* Etikete dokununca açılan gizli not penceresi */
+    .rose-nav {
+      display: none;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rose-nav.visible {
+      display: flex;
+    }
+
+    .nav-arrow {
+      background: none;
+      border: none;
+      color: var(--ink-soft);
+      font-family: "Cormorant Garamond", serif;
+      font-size: 17px;
+      line-height: 1;
+      padding: 2px 6px;
+      cursor: pointer;
+      transition: color 0.2s ease, transform 0.2s ease;
+    }
+
+    .nav-arrow:hover {
+      color: var(--ink);
+    }
+
+    .nav-counter {
+      font-size: 10px;
+      font-weight: 300;
+      letter-spacing: 0.2em;
+      color: var(--ink);
+      min-width: 44px;
+      text-align: center;
+    }
+
+    .pigments {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      position: relative;
+      opacity: 0.55;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .swatch.active {
+      opacity: 1;
+      transform: scale(1.1);
+    }
+
+    .swatch.active::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 240, 246, 0.45);
+    }
+
+    /* Editorial Stationery Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(5, 1, 4, 0.76);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      z-index: 30;
+      background: rgba(5, 2, 4, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 24px;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.3s ease;
-      z-index: 30;
+      transition: opacity 0.4s ease;
     }
 
     .modal-backdrop.open {
@@ -188,131 +273,240 @@
       pointer-events: auto;
     }
 
-    .note-card {
+    .letter-card {
       width: 100%;
-      max-width: 340px;
-      background: linear-gradient(160deg, rgba(30, 8, 19, 0.96), rgba(11, 3, 8, 0.98));
-      border: 1px solid rgba(255, 145, 192, 0.35);
-      border-radius: 18px;
-      padding: 26px 22px 20px;
+      max-width: 356px;
+      background: #0d070a;
+      border: 1px solid rgba(245, 224, 232, 0.16);
+      padding: 36px 28px 28px;
       text-align: center;
-      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.75), 0 0 28px rgba(255, 65, 138, 0.16);
-      transform: translateY(14px) scale(0.96);
-      transition: transform 0.3s ease;
+      position: relative;
+      transform: translateY(12px);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.72);
     }
 
-    .modal-backdrop.open .note-card {
-      transform: translateY(0) scale(1);
+    .letter-card::before {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border: 1px solid rgba(245, 224, 232, 0.06);
+      pointer-events: none;
     }
 
-    .note-title {
-      font-size: 13.5px;
-      letter-spacing: 0.12em;
-      color: #ff9ec4;
-      margin-bottom: 14px;
+    .modal-backdrop.open .letter-card {
+      transform: translateY(0);
+    }
+
+    .letter-eyebrow {
+      font-size: 9px;
+      letter-spacing: 0.24em;
       text-transform: uppercase;
+      color: var(--ink-faint);
+      margin-bottom: 14px;
     }
 
-    .note-body {
-      font-family: Georgia, "Times New Roman", serif;
+    .letter-title {
+      font-family: "Cormorant Garamond", Georgia, serif;
       font-style: italic;
-      font-size: 15.5px;
-      line-height: 1.68;
-      color: rgba(255, 240, 246, 0.94);
+      font-weight: 400;
+      font-size: 22px;
+      letter-spacing: 0.03em;
+      color: rgba(252, 236, 242, 0.94);
       margin-bottom: 20px;
-      white-space: pre-line;
     }
 
-    .note-close {
-      background: rgba(255, 78, 145, 0.22);
-      border: 1px solid rgba(255, 145, 192, 0.5);
-      color: #fff;
-      padding: 8px 22px;
-      border-radius: 999px;
-      font-family: inherit;
-      font-size: 11.5px;
-      letter-spacing: 0.08em;
+    .letter-rule {
+      width: 32px;
+      height: 1px;
+      background: rgba(245, 215, 226, 0.25);
+      margin: 0 auto 20px;
+    }
+
+    .letter-body {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-weight: 300;
+      font-size: 17.5px;
+      line-height: 1.72;
+      color: rgba(246, 234, 239, 0.86);
+      white-space: pre-line;
+      margin-bottom: 28px;
+    }
+
+    .letter-close {
+      background: none;
+      border: none;
+      border-bottom: 1px solid rgba(246, 228, 236, 0.28);
+      color: var(--ink-soft);
+      font-family: "Inter", sans-serif;
+      font-size: 9.5px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      padding: 6px 4px;
       cursor: pointer;
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .letter-close:hover {
+      color: var(--ink);
+      border-color: rgba(246, 228, 236, 0.65);
     }
   </style>
 </head>
 <body>
   <canvas id="glCanvas"></canvas>
   <canvas id="uiCanvas"></canvas>
+  <div class="vignette"></div>
+  <div class="grain"></div>
 
-  <div class="top-message" id="topMsg"></div>
+  <div class="top-bar">
+    <div class="top-message" id="topMsg"></div>
+  </div>
 
-  <div class="bottom-area">
-    <div class="bottom-message" id="bottomMsg"></div>
-    <div class="hint" id="hintText">Çevirmek için sürükle • Yakınlaştırıp harfleri gör • Etikete dokun</div>
-    <div class="controls">
-      <button class="btn" id="btnNameZoom">INESSA Harfleri</button>
-      <button class="btn" id="btnReplay">Tekrar Aç</button>
-      <div class="theme-dots" title="Renk Teması">
-        <span class="dot active" data-theme="pink" style="background:#f53d88;color:#f53d88;"></span>
-        <span class="dot" data-theme="red" style="background:#e01c3d;color:#e01c3d;"></span>
-        <span class="dot" data-theme="white" style="background:#f0dce6;color:#f0dce6;"></span>
+  <div class="bottom-chrome">
+    <div class="signature-row" id="signatureRow">
+      <div class="bottom-message" id="bottomMsg"></div>
+      <div class="micro-hint" id="hintText">drag to turn &middot; tap a rose &middot; open the tag</div>
+    </div>
+
+    <div class="hairline-dock">
+      <div class="dock-group">
+        <button class="text-btn" id="btnExplore">explore</button>
+        <div class="rose-nav" id="roseNav">
+          <button class="nav-arrow" id="btnPrev" aria-label="Previous rose">&lsaquo;</button>
+          <span class="nav-counter" id="navCounter">01 / 07</span>
+          <button class="nav-arrow" id="btnNext" aria-label="Next rose">&rsaquo;</button>
+        </div>
+      </div>
+
+      <div class="dock-group">
+        <button class="text-btn" id="btnReplay">replay</button>
+        <div class="pigments" aria-label="Color palette">
+          <button class="swatch active" data-theme="rose" style="background:#d94a7e;" aria-label="Rose"></button>
+          <button class="swatch" data-theme="crimson" style="background:#b81d33;" aria-label="Crimson"></button>
+          <button class="swatch" data-theme="ivory" style="background:#e6d9de;" aria-label="Ivory"></button>
+        </div>
       </div>
     </div>
   </div>
 
   <div class="modal-backdrop" id="noteModal">
-    <div class="note-card">
-      <div class="note-title" id="modalTitle"></div>
-      <div class="note-body" id="modalBody"></div>
-      <button class="note-close" id="btnCloseModal">Kapat ♥</button>
+    <div class="letter-card">
+      <div class="letter-eyebrow">for my princessa inessa</div>
+      <div class="letter-title" id="modalTitle"></div>
+      <div class="letter-rule"></div>
+      <div class="letter-body" id="modalBody"></div>
+      <button class="letter-close" id="btnCloseModal">close</button>
     </div>
   </div>
 
   <script>
     // =========================================================
-    // KİŞİSELLEŞTİRME AYARLARI (İstediğin metni buradan düzenle)
+    // PERSONALIZATION (Russian & English only)
     // =========================================================
     const CONFIG = {
-      nameWord: "INESSA",
       tagText: "for my princessa Inessa",
-      topText: "Real flowers die. These don't.",
+      topText: "Real flowers fade. These don't.",
       bottomText: "Yours, forever.",
-      noteTitle: "For My Princessa Inessa",
+      noteTitle: "Для моей принцессы Инессы",
       noteBody:
-        "Gerçek çiçekler bir gün solar,\nama bu buketteki her yaprak senin adınla sonsuza dek açmaya devam edecek.\n\nİyi ki hayatımdasın, Inessa."
+        "Живые цветы однажды увянут,\nно эти лепестки хранят твоё имя\nи будут цвести для тебя вечно.\n\nСпасибо, что ты есть в моей жизни.\nНавсегда твой."
     };
 
-    // Videodaki 3 renk teması (yüksek kontrastlı kadife tonlar)
+    // 7 Roses = 7 Tender Russian Phrases
+    const ROSES_SPEC = [
+      {
+        x: 0.00, y: 0.34, z: 0.13, s: 0.39,
+        tx: 0.48, ty: 0.00, tz: 0.00, delay: 0.0, hero: true,
+        viewRotY: 0.00, viewRotX: 0.14,
+        ru: "Инесса · моя принцесса",
+        sub: "I N E S S A"
+      },
+      {
+        x: -0.37, y: 0.43, z: 0.02, s: 0.285,
+        tx: 0.42, ty: 0.24, tz: 0.34, delay: 2.3, hero: false,
+        viewRotY: 0.34, viewRotX: 0.14,
+        ru: "Ты — мой свет",
+        sub: "you are my light"
+      },
+      {
+        x: 0.37, y: 0.43, z: 0.02, s: 0.285,
+        tx: 0.42, ty: -0.24, tz: -0.34, delay: 2.85, hero: false,
+        viewRotY: -0.34, viewRotX: 0.14,
+        ru: "Моё солнышко",
+        sub: "my sunshine"
+      },
+      {
+        x: 0.00, y: 0.63, z: -0.17, s: 0.275,
+        tx: 0.26, ty: 0.00, tz: 0.00, delay: 3.4, hero: false,
+        viewRotY: 0.00, viewRotX: 0.28,
+        ru: "Нежность моя",
+        sub: "my tenderness"
+      },
+      {
+        x: -0.45, y: 0.19, z: 0.14, s: 0.255,
+        tx: 0.56, ty: 0.28, tz: 0.46, delay: 3.95, hero: false,
+        viewRotY: 0.42, viewRotX: 0.04,
+        ru: "Люблю тебя бесконечно",
+        sub: "endlessly yours"
+      },
+      {
+        x: 0.45, y: 0.19, z: 0.14, s: 0.255,
+        tx: 0.56, ty: -0.28, tz: -0.46, delay: 4.45, hero: false,
+        viewRotY: -0.42, viewRotX: 0.04,
+        ru: "Моё сердце — твоё",
+        sub: "my heart is yours"
+      },
+      {
+        x: 0.00, y: 0.06, z: 0.32, s: 0.245,
+        tx: 0.72, ty: 0.00, tz: 0.00, delay: 4.95, hero: false,
+        viewRotY: 0.00, viewRotX: -0.06,
+        ru: "Ты — моё счастье",
+        sub: "my happiness"
+      }
+    ];
+
+    // Curated botanical pigments (velvet dark core -> rich body -> warm SSS -> delicate lip)
     const THEMES = {
-      pink: {
-        dark:   [0.22, 0.015, 0.095],
-        mid:    [0.74, 0.095, 0.36],
-        bright: [0.97, 0.29,  0.57],
-        rim:    [1.00, 0.80,  0.90],
-        bg:     [0.032, 0.008, 0.020],
-        petal:  ["#7d0e3c", "#b81d5c", "#e8488a"],
-        heart:  "#ff4086"
+      rose: {
+        dark:   [0.14, 0.010, 0.055],
+        mid:    [0.64, 0.085, 0.300],
+        bright: [0.92, 0.270, 0.500],
+        rim:    [1.00, 0.790, 0.870],
+        sss:    [0.98, 0.180, 0.420],
+        bg:     [0.024, 0.007, 0.015],
+        petal:  ["#590b2a", "#8f1949", "#c93e74"],
+        inkMain: "#fff2f6",
+        inkSub:  "rgba(255, 214, 230, 0.76)"
       },
-      red: {
-        dark:   [0.17, 0.008, 0.025],
-        mid:    [0.64, 0.035, 0.105],
-        bright: [0.93, 0.13,  0.22],
-        rim:    [1.00, 0.72,  0.76],
-        bg:     [0.032, 0.006, 0.010],
-        petal:  ["#690817", "#a81128", "#e6354d"],
-        heart:  "#ff2947"
+      crimson: {
+        dark:   [0.11, 0.005, 0.014],
+        mid:    [0.52, 0.024, 0.072],
+        bright: [0.84, 0.085, 0.155],
+        rim:    [0.99, 0.660, 0.700],
+        sss:    [0.95, 0.110, 0.180],
+        bg:     [0.024, 0.005, 0.008],
+        petal:  ["#4d0611", "#850e20", "#bd2438"],
+        inkMain: "#fff0f2",
+        inkSub:  "rgba(255, 204, 210, 0.74)"
       },
-      white: {
-        dark:   [0.24, 0.19, 0.22],
-        mid:    [0.60, 0.53, 0.57],
-        bright: [0.86, 0.80, 0.84],
-        rim:    [1.00, 0.98, 0.99],
-        bg:     [0.022, 0.018, 0.022],
-        petal:  ["#6e5f68", "#a898a2", "#e8dde4"],
-        heart:  "#ffd4e8"
+      ivory: {
+        dark:   [0.18, 0.145, 0.165],
+        mid:    [0.54, 0.485, 0.515],
+        bright: [0.83, 0.785, 0.805],
+        rim:    [1.00, 0.980, 0.985],
+        sss:    [0.95, 0.840, 0.880],
+        bg:     [0.018, 0.015, 0.018],
+        petal:  ["#544950", "#877a82", "#cfc3ca"],
+        inkMain: "#ffffff",
+        inkSub:  "rgba(242, 232, 238, 0.72)"
       }
     };
 
-    let currentTheme = "pink";
+    let currentTheme = "rose";
 
     // =========================================================
-    // WEBGL KURULUMU (GPU 60 FPS)
+    // WEBGL SETUP (GPU 60 FPS)
     // =========================================================
     const glCanvas = document.getElementById("glCanvas");
     const uiCanvas = document.getElementById("uiCanvas");
@@ -324,10 +518,6 @@
       depth: true,
       powerPreference: "high-performance"
     });
-
-    if (!gl) {
-      alert("Tarayıcınız WebGL desteklemiyor.");
-    }
 
     let W = 0, H = 0, DPR = 1;
     function resize() {
@@ -345,73 +535,39 @@
       uiCanvas.style.height = H + "px";
       uiCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
-      gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+      if (gl) gl.viewport(0, 0, glCanvas.width, glCanvas.height);
     }
     window.addEventListener("resize", resize);
     resize();
 
     // =========================================================
-    // YÜKSEK ÇÖZÜNÜRLÜKLÜ KESKİN HARF ATLASI (ZERO BLUR)
-    // =========================================================
-    const ATLAS_CHARS = [...new Set(CONFIG.nameWord.toUpperCase().split(""))];
-    const ATLAS_SLOTS = Math.max(8, ATLAS_CHARS.length);
-
-    function createGlyphAtlas() {
-      const cell = 128;
-      const c = document.createElement("canvas");
-      c.width = cell * ATLAS_SLOTS;
-      c.height = cell;
-      const g = c.getContext("2d");
-      g.clearRect(0, 0, c.width, c.height);
-
-      g.fillStyle = "#ffffff";
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-      g.font = "800 94px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
-
-      ATLAS_CHARS.forEach((ch, idx) => {
-        g.fillText(ch, idx * cell + cell * 0.5, cell * 0.53);
-      });
-
-      const tex = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      return tex;
-    }
-
-    // =========================================================
-    // WEBGL SHADERS (KESKİN MİKRO-NOKTA + NET HARF GEÇİŞİ)
+    // PHYSICALLY-INSPIRED BOTANICAL VELVET SHADERS
     // =========================================================
     const VERT_SRC = `
       attribute vec3 aPos;
       attribute vec3 aBudPos;
-      attribute vec3 aColor;
-      attribute vec4 aMeta;   // x: delay, y: size, z: type(0=rose,1=leaf,2=breath,3=ribbon,4=tulle), w: charSlot(-1 = dot)
+      attribute vec3 aNormal;
+      attribute vec3 aColor;   // rose: (t, ao, var) | other: (r, g, b)
+      attribute vec4 aMeta;    // (delay, size, type, roseId)
       attribute float aPhase;
 
-      uniform mat4 uMVP;
+      uniform mat4 uMV;
+      uniform mat4 uProj;
       uniform mat3 uRotMat;
       uniform float uTime;
       uniform float uViewportH;
       uniform float uDPR;
-      uniform float uTextMix;
-      uniform float uZoom;
+      uniform float uSelectedRose;
+      uniform float uFocusMix;
 
       uniform vec3 uRoseDark;
       uniform vec3 uRoseMid;
       uniform vec3 uRoseBright;
       uniform vec3 uRoseRim;
+      uniform vec3 uRoseSSS;
 
       varying vec3 vColor;
       varying float vAlpha;
-      varying float vCharSlot;
-      varying float vTextFactor;
       varying float vType;
 
       void main() {
@@ -424,67 +580,119 @@
         }
 
         float pType = aMeta.z;
-        float openDur = (pType < 0.5) ? 1.45 : 0.95;
+        float openDur = (pType < 0.5) ? 1.55 : 0.95;
         float p = clamp(age / openDur, 0.0, 1.0);
         float ease = 1.0 - pow(1.0 - p, 3.0);
 
         vec3 pos = mix(aBudPos, aPos, ease);
 
-        // Çok hafif canlı nefes alma salınımı
-        pos.y += sin(uTime * 1.35 + aPhase) * 0.0045;
+        // Subtle organic breath
+        pos.y += sin(uTime * 1.15 + aPhase) * 0.0038;
 
-        vec4 clip = uMVP * vec4(pos, 1.0);
+        vec4 viewPos = uMV * vec4(pos, 1.0);
+        vec4 clip = uProj * viewPos;
         gl_Position = clip;
 
-        float depthW = max(0.75, clip.w);
+        float depthW = max(0.55, -viewPos.z);
         float persp = (uViewportH / depthW) * 0.0044;
 
-        // Dinamik 3D ışık vurgusu (çevirdikçe yapraklarda hafif parlama)
-        vec3 nApprox = normalize(uRotMat * normalize(pos - vec3(0.0, 0.15, 0.0) + vec3(0.001)));
-        float light = 0.80 + 0.28 * clamp(dot(nApprox, normalize(vec3(-0.3, 0.78, 0.62))), -0.2, 1.0);
+        // View-space surface normal & view vector
+        vec3 N = normalize(uRotMat * aNormal);
+        vec3 V = normalize(-viewPos.xyz);
+
+        // Two-sided lighting for paper-thin botanical petals & leaves
+        float ndvRaw = dot(N, V);
+        if (ndvRaw < 0.0) {
+          N = -N;
+          ndvRaw = -ndvRaw;
+        }
+
+        // Studio 3-point lighting
+        vec3 Lkey  = normalize(vec3(-0.42, 0.72, 0.56));
+        vec3 Lrim  = normalize(vec3(0.68, 0.36, -0.64));
+        vec3 Lfill = normalize(vec3(0.45, -0.35, 0.78));
+
+        float diffKey  = clamp((dot(N, Lkey) + 0.32) / 1.32, 0.0, 1.0);
+        float diffFill = clamp(dot(N, Lfill) * 0.5 + 0.5, 0.0, 1.0);
+        float backRim  = pow(clamp(dot(N, Lrim) * 0.5 + 0.5, 0.0, 1.0), 2.2);
+        float fresnel  = pow(1.0 - clamp(ndvRaw, 0.0, 1.0), 2.35);
+
+        vec3 Hkey = normalize(Lkey + V);
+        float spec = pow(max(dot(N, Hkey), 0.0), 22.0);
+
+        // Focus isolation (cinema shallow depth-of-field darkening)
+        float isSelected = (uSelectedRose >= -0.5)
+          ? (1.0 - step(0.4, abs(aMeta.w - uSelectedRose)))
+          : 1.0;
+        float bgFade = uFocusMix * (1.0 - isSelected);
 
         vType = pType;
-        vCharSlot = aMeta.w;
-        float isLetter = step(-0.5, aMeta.w);
-        vTextFactor = isLetter * uTextMix;
+        vec3 col;
+        float alpha = ease;
 
         if (pType < 0.5) {
-          // Gül renk geçişi: koyu kadife taban -> canlı pembe -> keskin açık kenar
-          float sh = aColor.x;
-          float rim = aColor.y;
-          float core = aColor.z;
+          // REALISTIC VELVET ROSE SHADING
+          float tVal = aColor.x;
+          float ao   = aColor.y;
+          float oVar = aColor.z;
 
-          vec3 col = mix(uRoseDark, uRoseMid, smoothstep(0.0, 0.52, sh));
-          col = mix(col, uRoseBright, smoothstep(0.45, 0.88, sh));
-          col = mix(col, uRoseRim, rim * 0.82);
-          col += (uRoseBright - uRoseMid) * core * 0.25;
-          col *= light;
+          // Base botanical gradient from deep fold to outer lip
+          vec3 albedo = mix(uRoseDark, uRoseMid, smoothstep(0.06, 0.58, tVal));
+          albedo = mix(albedo, uRoseBright, smoothstep(0.50, 0.94, tVal));
+          albedo *= (0.94 + 0.12 * oVar);
 
-          if (isLetter > 0.5) {
-            // Yakınlaşınca harfler keskin ve yüksek kontrastlı parlar
-            vColor = mix(col, mix(uRoseBright, uRoseRim, 0.62 + rim * 0.35), uTextMix);
-            vAlpha = ease;
-          } else {
-            // Arka dolgu noktaları yakınlaşınca harflerin okunması için hafifçe koyulaşır
-            vColor = col * mix(1.0, 0.42, uTextMix);
-            vAlpha = ease * mix(1.0, 0.58, uTextMix);
-          }
+          // Combine key light, soft fill, and crevice ambient occlusion
+          float shade = (0.16 + 0.76 * diffKey + 0.16 * diffFill) * ao;
+          col = albedo * shade;
 
-          float dotSz = aMeta.y * persp * uDPR;
-          float letterSz = (11.2 * uDPR) * clamp(2.55 / depthW, 0.68, 1.55);
-          float targetSz = (isLetter > 0.5) ? mix(dotSz, letterSz, uTextMix) : mix(dotSz, dotSz * 0.68, uTextMix);
-          gl_PointSize = clamp(targetSz, 1.2 * uDPR, 46.0);
+          // Subsurface scattering through thin translucent outer petals
+          float thinness = smoothstep(0.45, 1.0, tVal);
+          float sss = (fresnel * 0.55 + backRim * 0.32) * thinness * (0.45 + 0.55 * ao);
+          col += uRoseSSS * sss * 0.52;
+
+          // Microscopic velvet sheen along curved petal lips
+          float lipMask = smoothstep(0.76, 1.0, tVal);
+          col += uRoseRim * (fresnel * 0.34 + lipMask * diffKey * 0.36 + spec * 0.18 * ao);
+
+          // Subtle boost on focused rose
+          col *= mix(1.0, 1.07, uFocusMix * isSelected);
+        } else if (pType < 1.5) {
+          // WAXY EMERALD ROSE LEAVES & STEMS
+          float shade = 0.24 + 0.68 * diffKey + 0.14 * diffFill;
+          col = aColor * shade + vec3(0.32, 0.52, 0.38) * spec * 0.35 + vec3(0.10, 0.24, 0.14) * fresnel * 0.25;
+        } else if (pType < 2.5) {
+          // BABY'S BREATH (GYPSOPHILA) MICRO-BLOOMS
+          float tw = 0.74 + 0.26 * sin(uTime * 2.4 + aPhase);
+          col = aColor * (0.72 + 0.28 * diffKey);
+          alpha *= tw;
+        } else if (pType < 3.5) {
+          // SILK SATIN SILVER RIBBON (Anisotropic sheen)
+          float satin = pow(max(dot(N, Hkey), 0.0), 12.0);
+          float shade = 0.36 + 0.52 * diffKey + 0.18 * diffFill;
+          col = aColor * shade + vec3(1.0, 0.97, 0.99) * (satin * 0.42 + fresnel * 0.24);
         } else {
-          vColor = aColor * (pType > 2.5 ? (0.85 + 0.25 * light) : light);
-          float alphaBase = (pType > 3.5) ? 0.52 : 1.0;
-          if (pType > 1.5 && pType < 2.5) {
-            // Cipso minik parıltısı
-            alphaBase = 0.68 + 0.32 * sin(uTime * 3.0 + aPhase);
-          }
-          vAlpha = ease * alphaBase;
-          float sz = aMeta.y * persp * uDPR;
-          gl_PointSize = clamp(sz, 1.1 * uDPR, 16.0);
+          // SHEER ORGANZA TULLE WRAP
+          float sheen = 0.42 + 0.42 * fresnel + 0.22 * diffKey;
+          col = aColor * sheen;
+          alpha *= 0.38;
         }
+
+        // Cinema focus isolation: dim & subtly desaturate background elements
+        if (bgFade > 0.001) {
+          float luma = dot(col, vec3(0.299, 0.587, 0.114));
+          col = mix(col, vec3(luma) * 0.85, bgFade * 0.48);
+          col *= mix(1.0, 0.24, bgFade);
+          if (pType > 3.5) alpha *= mix(1.0, 0.22, bgFade);
+        }
+
+        // Gentle photographic tone curve (prevents harsh neon clipping)
+        col = col / (vec3(1.0) + col * 0.18);
+
+        vColor = col;
+        vAlpha = alpha;
+
+        float sz = aMeta.y * persp * uDPR;
+        gl_PointSize = clamp(sz, 1.15 * uDPR, 11.0 * uDPR);
       }
     `;
 
@@ -495,43 +703,23 @@
         precision mediump float;
       #endif
 
-      uniform sampler2D uAtlas;
-      uniform float uAtlasSlots;
-
       varying vec3 vColor;
       varying float vAlpha;
-      varying float vCharSlot;
-      varying float vTextFactor;
       varying float vType;
 
       void main() {
         if (vAlpha <= 0.02) discard;
 
-        vec2 uv = gl_PointCoord;
+        vec2 p = gl_PointCoord - vec2(0.5);
+        float d = length(p);
+        if (d > 0.49) discard;
 
-        if (vTextFactor > 0.08 && vCharSlot >= 0.0) {
-          // Keskin, bulanıksız vektör kalitesinde harf örneklemesi
-          vec2 atlasUV = vec2((vCharSlot + uv.x) / uAtlasSlots, uv.y);
-          float glyphA = texture2D(uAtlas, atlasUV).a;
-          float sharpGlyph = smoothstep(0.28, 0.68, glyphA);
+        // Crisp micro-disc with subtle antialiasing (zero blurry halo)
+        float edge = 1.0 - smoothstep(0.32, 0.49, d);
+        float finalA = edge * vAlpha;
 
-          // Noktadan harfe yumuşak ama keskin geçiş
-          float dist = length(uv - vec2(0.5));
-          float sharpDot = 1.0 - smoothstep(0.32, 0.48, dist);
-          float finalA = mix(sharpDot, sharpGlyph, vTextFactor) * vAlpha;
-
-          if (finalA < 0.38) discard;
-          gl_FragColor = vec4(vColor, finalA);
-        } else {
-          // Videodaki jilet gibi keskin mikro-nokta (sıfır bulanık sis!)
-          float dist = length(uv - vec2(0.5));
-          if (dist > 0.49) discard;
-
-          float edge = 1.0 - smoothstep(0.30, 0.49, dist);
-          // Tül dışındaki tüm parçalar derinlik maskeli keskin nokta
-          if (vType < 3.5 && edge * vAlpha < 0.35) discard;
-          gl_FragColor = vec4(vColor, edge * vAlpha);
-        }
+        if (vType < 3.5 && finalA < 0.34) discard;
+        gl_FragColor = vec4(vColor, finalA);
       }
     `;
 
@@ -551,416 +739,400 @@
     gl.linkProgram(program);
     gl.useProgram(program);
 
-    const atlasTex = createGlyphAtlas();
-
     const loc = {
       aPos: gl.getAttribLocation(program, "aPos"),
       aBudPos: gl.getAttribLocation(program, "aBudPos"),
+      aNormal: gl.getAttribLocation(program, "aNormal"),
       aColor: gl.getAttribLocation(program, "aColor"),
       aMeta: gl.getAttribLocation(program, "aMeta"),
       aPhase: gl.getAttribLocation(program, "aPhase"),
-      uMVP: gl.getUniformLocation(program, "uMVP"),
+      uMV: gl.getUniformLocation(program, "uMV"),
+      uProj: gl.getUniformLocation(program, "uProj"),
       uRotMat: gl.getUniformLocation(program, "uRotMat"),
       uTime: gl.getUniformLocation(program, "uTime"),
       uViewportH: gl.getUniformLocation(program, "uViewportH"),
       uDPR: gl.getUniformLocation(program, "uDPR"),
-      uTextMix: gl.getUniformLocation(program, "uTextMix"),
-      uZoom: gl.getUniformLocation(program, "uZoom"),
-      uAtlas: gl.getUniformLocation(program, "uAtlas"),
-      uAtlasSlots: gl.getUniformLocation(program, "uAtlasSlots"),
+      uSelectedRose: gl.getUniformLocation(program, "uSelectedRose"),
+      uFocusMix: gl.getUniformLocation(program, "uFocusMix"),
       uRoseDark: gl.getUniformLocation(program, "uRoseDark"),
       uRoseMid: gl.getUniformLocation(program, "uRoseMid"),
       uRoseBright: gl.getUniformLocation(program, "uRoseBright"),
-      uRoseRim: gl.getUniformLocation(program, "uRoseRim")
+      uRoseRim: gl.getUniformLocation(program, "uRoseRim"),
+      uRoseSSS: gl.getUniformLocation(program, "uRoseSSS")
     };
 
     // =========================================================
-    // 3D GEOMETRİ OLUŞTURUCU (PAUL NYLANDER GÜL + BUKET)
+    // 3D GEOMETRY WITH TRUE ANALYTICAL NORMALS & AO
     // =========================================================
-    const wordSlots = CONFIG.nameWord.toUpperCase().split("").map(ch => ATLAS_CHARS.indexOf(ch));
-
     function makeBatch() {
-      return { pos: [], bud: [], col: [], meta: [], phase: [], count: 0 };
+      return { pos: [], bud: [], norm: [], col: [], meta: [], phase: [], count: 0 };
     }
 
-    function pushPoint(batch, x, y, z, bx, by, bz, r, g, b, delay, size, type, charSlot) {
-      batch.pos.push(x, y, z);
-      batch.bud.push(bx, by, bz);
-      batch.col.push(r, g, b);
-      batch.meta.push(delay, size, type, charSlot);
-      batch.phase.push(Math.random() * Math.PI * 2);
-      batch.count++;
+    function pushPoint(b, x, y, z, bx, by, bz, nx, ny, nz, c0, c1, c2, delay, size, type, roseId) {
+      b.pos.push(x, y, z);
+      b.bud.push(bx, by, bz);
+      b.norm.push(nx, ny, nz);
+      b.col.push(c0, c1, c2);
+      b.meta.push(delay, size, type, roseId);
+      b.phase.push(Math.random() * Math.PI * 2);
+      b.count++;
     }
 
     function rotateXYZ(x, y, z, rx, ry, rz) {
-      // X
       let c = Math.cos(rx), s = Math.sin(rx);
       let y1 = y * c - z * s;
       let z1 = y * s + z * c;
-      // Z
       c = Math.cos(rz); s = Math.sin(rz);
       let x2 = x * c - y1 * s;
       let y2 = x * s + y1 * c;
-      // Y
       c = Math.cos(ry); s = Math.sin(ry);
       let x3 = x2 * c + z1 * s;
       let z3 = -x2 * s + z1 * c;
       return [x3, y2, z3];
     }
 
-    function addParametricRose(batch, cx, cy, cz, scale, tx, ty, tz, birthDelay, tSteps, thetaSteps, isHero) {
-      const maxTheta = 14.2 * Math.PI;
+    function evalNylanderRose(t, theta) {
       const petalFreq = 3.6;
+      const phi = (Math.PI * 0.5) * Math.exp(-theta / (8.0 * Math.PI));
+      const mod = ((petalFreq * theta) % (2.0 * Math.PI) + 2.0 * Math.PI) % (2.0 * Math.PI);
+      const a = 1.0 - mod / Math.PI;
+      const u = 1.0 - 0.5 * Math.pow(1.25 * a * a - 0.25, 2);
 
-      // Harflerin yerleştirileceği konsantrik yaprak halkaları (üst üste binmez)
-      const letterRingIndices = isHero
-        ? new Set([6, 11, 16, 21])
-        : new Set([5, 10, 14]);
-      const minLetterDist = isHero ? 0.092 : 0.125;
+      const yCurv = 1.95653 * t * t * Math.pow(1.27689 * t - 1.0, 2) * Math.sin(phi);
+      const r2 = u * (t * Math.sin(phi) + yCurv * Math.cos(phi));
+
+      return [
+        r2 * Math.sin(theta),
+        u * (t * Math.cos(phi) - yCurv * Math.sin(phi)) - 0.22,
+        r2 * Math.cos(theta)
+      ];
+    }
+
+    function addSculptedRose(batch, spec, roseIdx) {
+      const { x: cx, y: cy, z: cz, s: scale, tx, ty, tz, delay: birthDelay, hero } = spec;
+      const tSteps = hero ? 24 : 16;
+      const thetaSteps = hero ? 256 : 176;
+      const maxTheta = 14.2 * Math.PI;
+      const epsT = 0.004;
+      const epsTh = 0.008;
 
       for (let ti = 1; ti <= tSteps; ti++) {
-        const t = 0.08 + (ti / tSteps) * 0.92;
-        const isLetterRing = letterRingIndices.has(ti);
-        let distAccum = minLetterDist; // ilk nokta hemen harf alsın
-        let prevX = 0, prevY = 0, prevZ = 0;
-        let hasPrev = false;
-        let wordCursor = (ti * 2) % wordSlots.length;
+        const t = 0.07 + (ti / tSteps) * 0.93;
 
         for (let thi = 0; thi < thetaSteps; thi++) {
           const fracTheta = thi / (thetaSteps - 1);
           const theta = fracTheta * maxTheta;
 
-          // Paul Nylander 3D Gül Yüzeyi (videodaki keskin taç yaprak formu)
-          const phi = (Math.PI * 0.5) * Math.exp(-theta / (8.0 * Math.PI));
-          const mod = ((petalFreq * theta) % (2.0 * Math.PI) + 2.0 * Math.PI) % (2.0 * Math.PI);
-          const a = 1.0 - mod / Math.PI;
-          const u = 1.0 - 0.5 * Math.pow(1.25 * a * a - 0.25, 2);
+          const p0 = evalNylanderRose(t, theta);
+          const pt = evalNylanderRose(Math.min(1.0, t + epsT), theta);
+          const pth = evalNylanderRose(t, theta + epsTh);
 
-          const yCurv = 1.95653 * t * t * Math.pow(1.27689 * t - 1.0, 2) * Math.sin(phi);
-          const r2 = u * (t * Math.sin(phi) + yCurv * Math.cos(phi));
+          // Exact tangent cross-product for true petal surface normal
+          const dtx = pt[0] - p0[0], dty = pt[1] - p0[1], dtz = pt[2] - p0[2];
+          const dqx = pth[0] - p0[0], dqy = pth[1] - p0[1], dqz = pth[2] - p0[2];
 
-          const lx = r2 * Math.sin(theta);
-          const lz = r2 * Math.cos(theta);
-          const ly = u * (t * Math.cos(phi) - yCurv * Math.sin(phi)) - 0.22;
+          let nx = dty * dqz - dtz * dqy;
+          let ny = dtz * dqx - dtx * dqz;
+          let nz = dtx * dqy - dty * dqx;
+          let nLen = Math.hypot(nx, ny, nz);
+          if (nLen < 1e-6) {
+            nx = p0[0]; ny = p0[1] + 0.35; nz = p0[2];
+            nLen = Math.hypot(nx, ny, nz) || 1.0;
+          }
+          nx /= nLen; ny /= nLen; nz /= nLen;
 
-          // 3D yay uzunluğu ölçümü -> harfler her kıvrımda eşit aralıklı durur
-          let charSlot = -1.0;
-          if (isLetterRing && fracTheta < 0.88) {
-            if (hasPrev) {
-              distAccum += Math.hypot(lx - prevX, ly - prevY, lz - prevZ);
-            }
-            if (distAccum >= minLetterDist) {
-              charSlot = wordSlots[wordCursor % wordSlots.length];
-              wordCursor++;
-              distAccum = 0;
-            }
-            prevX = lx; prevY = ly; prevZ = lz;
-            hasPrev = true;
+          // Orient normal gently outward from rose core
+          if (nx * p0[0] + ny * (p0[1] + 0.3) + nz * p0[2] < 0) {
+            nx = -nx; ny = -ny; nz = -nz;
           }
 
-          // Açılmış son konum
-          const [ox, oy, oz] = rotateXYZ(lx * scale, ly * scale, lz * scale, tx, ty, tz);
+          const [ox, oy, oz] = rotateXYZ(p0[0] * scale, p0[1] * scale, p0[2] * scale, tx, ty, tz);
+          const [rnx, rny, rnz] = rotateXYZ(nx, ny, nz, tx, ty, tz);
 
-          // Gonca başlangıç konumu (sıkı kapalı tomurcuk -> dışa doğru açılır)
-          const budR = 0.24;
+          // Closed bud starting point
+          const budR = 0.22;
           const [bx, by, bz] = rotateXYZ(
-            lx * scale * budR,
-            (ly * 0.55 - 0.08) * scale,
-            lz * scale * budR,
+            p0[0] * scale * budR,
+            (p0[1] * 0.54 - 0.09) * scale,
+            p0[2] * scale * budR,
             tx, ty, tz
           );
 
-          // Yaprak gölgelendirmesi (taban koyu kadife, kenar parlak vurgu)
-          const shade = Math.min(1.0, Math.pow(t, 0.72) * 0.88 + (1.0 - fracTheta) * 0.14);
-          const isRim = t > 0.87 ? (t - 0.87) / 0.13 : 0.0;
-          const coreGlow = Math.pow(fracTheta, 1.6);
+          // Deep-fold Ambient Occlusion: inner spiral & petal bases sit in rich velvet shadow
+          const foldAO = (0.34 + 0.66 * Math.pow(t, 0.72)) * (0.58 + 0.42 * (1.0 - fracTheta * 0.85));
+          const organicVar = 0.5 + 0.5 * Math.sin(theta * 3.6 + t * 5.0);
 
-          // İçten dışa doğru açılma gecikmesi
-          const petalDelay = birthDelay + (1.0 - fracTheta) * 0.55 + t * 0.18;
-          const ptSize = isRim > 0.2 ? 2.65 : (2.15 + t * 0.35);
+          const petalDelay = birthDelay + (1.0 - fracTheta) * 0.52 + t * 0.18;
+          const ptSize = t > 0.88 ? 2.55 : (2.1 + t * 0.32);
 
           pushPoint(
             batch,
             cx + ox, cy + oy, cz + oz,
             cx + bx, cy + by, cz + bz,
-            shade, isRim, coreGlow,
-            petalDelay, ptSize, 0.0, charSlot
+            rnx, rny, rnz,
+            t, foldAO, organicVar,
+            petalDelay, ptSize, 0.0, roseIdx
           );
         }
       }
     }
 
-    function addLeavesAndStems(batch) {
-      // 24 adet gerçekçi sivri koyu zümrüt gül yaprağı (buket arkası ve yanları)
+    function addBotanicalFoliage(batch) {
+      // 24 sculptural serrated rose leaves with true blade normals
       const leafCount = 24;
       for (let i = 0; i < leafCount; i++) {
         const ang = (i / leafCount) * Math.PI * 2 + 0.14;
         const tier = i % 3;
-        const baseY = 0.08 + tier * 0.14;
-        const baseR = 0.34 + (i % 2) * 0.10;
-        const leafLen = 0.30 + (i % 3) * 0.06;
-        const leafW = 0.11 + (i % 2) * 0.025;
-        const pitch = 0.22 + tier * 0.16;
-        const delay = 1.15 + (i % 8) * 0.12;
+        const baseY = 0.08 + tier * 0.135;
+        const baseR = 0.34 + (i % 2) * 0.095;
+        const leafLen = 0.30 + (i % 3) * 0.055;
+        const leafW = 0.105 + (i % 2) * 0.022;
+        const pitch = 0.22 + tier * 0.15;
+        const delay = 1.1 + (i % 8) * 0.12;
 
-        const uSteps = 14;
-        const vSteps = 9;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const uSteps = 15, vSteps = 9;
+
         for (let ui = 1; ui <= uSteps; ui++) {
           const u = ui / uSteps;
-          const halfSpan = Math.pow(Math.sin(u * Math.PI), 0.75) * leafW * (1.0 - 0.15 * u);
+          const halfSpan = Math.pow(Math.sin(u * Math.PI), 0.72) * leafW * (1.0 - 0.14 * u);
           for (let vi = 0; vi < vSteps; vi++) {
             const v = (vi / (vSteps - 1)) * 2.0 - 1.0;
             const along = u * leafLen;
             const across = v * halfSpan;
-            const arch = Math.sin(u * Math.PI) * 0.055 - u * u * 0.045;
-            const fold = Math.abs(v) * 0.018;
+            const arch = Math.sin(u * Math.PI) * 0.055 - u * u * 0.048;
+            const fold = Math.abs(v) * 0.022;
 
             const r = baseR + along * Math.cos(pitch);
             const y = baseY + along * Math.sin(pitch) + arch + fold;
-            const x = Math.cos(ang) * r - Math.sin(ang) * across;
-            const z = Math.sin(ang) * r + Math.cos(ang) * across;
+            const x = ca * r - sa * across;
+            const z = sa * r + ca * across;
 
-            // Koyu orman yeşili -> kenarlarda ince zümrüt vurgu
+            // Approximate folded blade normal (catches crisp specular along midrib)
+            const tiltSide = Math.sign(v) * 0.32;
+            const nxRaw = ca * (0.35 - u * 0.5) - sa * tiltSide;
+            const nyRaw = 0.85;
+            const nzRaw = sa * (0.35 - u * 0.5) + ca * tiltSide;
+            const nL = Math.hypot(nxRaw, nyRaw, nzRaw);
+
             const vein = 1.0 - Math.abs(v);
-            const edge = Math.abs(v) > 0.85 ? 0.14 : 0.0;
-            const gR = 0.03 + u * 0.05 + edge * 0.4;
-            const gG = 0.17 + u * 0.22 + vein * 0.09 + edge;
-            const gB = 0.08 + u * 0.10 + edge * 0.3;
+            const edge = Math.abs(v) > 0.86 ? 0.08 : 0.0;
+            const gR = 0.025 + u * 0.04 + edge * 0.4;
+            const gG = 0.15 + u * 0.21 + vein * 0.08 + edge;
+            const gB = 0.07 + u * 0.09 + edge * 0.3;
 
             pushPoint(
               batch,
               x, y, z,
-              Math.cos(ang) * 0.12, -0.20, Math.sin(ang) * 0.12,
+              ca * 0.10, -0.22, sa * 0.10,
+              nxRaw / nL, nyRaw / nL, nzRaw / nL,
               gR, gG, gB,
-              delay + u * 0.35, 1.95, 1.0, -1.0
+              delay + u * 0.32, 1.9, 1.0, -1.0
             );
           }
         }
       }
 
-      // Buket gövdesine inen koyu yeşil sap demeti
+      // Wrapped woody stems inside bouquet
       for (let s = 0; s < 14; s++) {
         const ang = (s / 14) * Math.PI * 2;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
         for (let j = 0; j < 44; j++) {
           const u = j / 43;
           const y = 0.22 - u * 1.15;
-          // Bel kısmında (y = -0.34) sıkıca toplanır, altta hafif açılır
-          let rad;
-          if (y >= -0.34) {
-            const k = (y + 0.34) / 0.56;
-            rad = 0.045 + Math.pow(k, 1.15) * 0.32;
-          } else {
-            const k = (-0.34 - y) / 0.59;
-            rad = 0.045 + k * 0.15;
-          }
-          const jitter = (s % 2 ? 0.008 : -0.008);
-          const x = Math.cos(ang) * rad + jitter;
-          const z = Math.sin(ang) * rad * 0.88;
+          const rad = (y >= -0.34)
+            ? 0.044 + Math.pow((y + 0.34) / 0.56, 1.15) * 0.31
+            : 0.044 + ((-0.34 - y) / 0.59) * 0.145;
 
           pushPoint(
             batch,
-            x, y, z,
+            ca * rad, y, sa * rad * 0.88,
             0, -0.34, 0,
-            0.03, 0.20 + (1 - u) * 0.12, 0.09,
-            0.95 + u * 0.45, 1.85, 1.0, -1.0
+            ca, 0.12, sa,
+            0.028, 0.17 + (1 - u) * 0.10, 0.075,
+            0.95 + u * 0.42, 1.8, 1.0, -1.0
           );
         }
       }
 
-      // Cipso (Baby's Breath) minik keskin beyaz ışıltılar
-      for (let c = 0; c < 42; c++) {
-        const ang = (c / 42) * Math.PI * 2 + Math.random() * 0.15;
-        const rad = 0.46 + Math.random() * 0.24;
-        const cy = 0.12 + Math.random() * 0.54;
+      // Delicate gypsophila (baby's breath) clusters
+      for (let c = 0; c < 40; c++) {
+        const ang = (c / 40) * Math.PI * 2 + Math.random() * 0.16;
+        const rad = 0.46 + Math.random() * 0.23;
+        const cy = 0.12 + Math.random() * 0.53;
         const cx = Math.cos(ang) * rad;
         const cz = Math.sin(ang) * rad * 0.86;
-        for (let k = 0; k < 10; k++) {
-          const ox = (Math.random() - 0.5) * 0.07;
-          const oy = (Math.random() - 0.5) * 0.07;
-          const oz = (Math.random() - 0.5) * 0.07;
+        for (let k = 0; k < 9; k++) {
+          const ox = (Math.random() - 0.5) * 0.065;
+          const oy = (Math.random() - 0.5) * 0.065;
+          const oz = (Math.random() - 0.5) * 0.065;
+          const nL = Math.hypot(cx + ox, cy + oy, cz + oz) || 1;
           pushPoint(
             batch,
             cx + ox, cy + oy, cz + oz,
-            cx * 0.3, -0.1, cz * 0.3,
-            0.96, 0.90, 0.94,
-            1.6 + Math.random() * 1.4, 1.85, 2.0, -1.0
+            cx * 0.28, -0.1, cz * 0.28,
+            (cx + ox) / nL, (cy + oy) / nL, (cz + oz) / nL,
+            0.96, 0.90, 0.93,
+            1.6 + Math.random() * 1.4, 1.75, 2.0, -1.0
           );
         }
       }
     }
 
-    function addSilverRibbon(batch) {
+    function addSatinRibbon(batch) {
       const bowY = -0.34;
-      const bowZ = 0.115;
+      const bowZ = 0.112;
 
-      // Bel sarma bandı (sıkı gümüş şerit)
+      // Waist band
       for (let ring = 0; ring < 7; ring++) {
         const y = bowY + (ring - 3) * 0.011;
         for (let i = 0; i < 64; i++) {
           const a = (i / 64) * Math.PI * 2;
-          const r = 0.095 + Math.abs(ring - 3) * 0.002;
-          const sheen = 0.68 + 0.30 * Math.pow(Math.max(0, Math.sin(a)), 2);
+          const r = 0.094 + Math.abs(ring - 3) * 0.002;
           pushPoint(
             batch,
             Math.cos(a) * r, y, Math.sin(a) * r * 0.95,
             0, bowY, 0,
-            sheen, sheen * 0.98, sheen * 1.02,
-            1.45, 1.9, 3.0, -1.0
+            Math.cos(a), (ring - 3) * 0.08, Math.sin(a),
+            0.86, 0.83, 0.85,
+            1.4, 1.85, 3.0, -1.0
           );
         }
       }
 
-      // Zarif saten fiyonk halkaları (dış ana fiyonk + iç katman)
+      // Sculpted satin bow loops
       const loops = [
-        { side: -1, rx: 0.28, ry: 0.115, tilt: -0.28, zOff: 0.015 },
-        { side:  1, rx: 0.28, ry: 0.115, tilt:  0.28, zOff: 0.015 },
-        { side: -1, rx: 0.21, ry: 0.078, tilt: -0.42, zOff: 0.032 },
-        { side:  1, rx: 0.21, ry: 0.078, tilt:  0.42, zOff: 0.032 }
+        { side: -1, rx: 0.275, ry: 0.112, tilt: -0.28, zOff: 0.014 },
+        { side:  1, rx: 0.275, ry: 0.112, tilt:  0.28, zOff: 0.014 },
+        { side: -1, rx: 0.205, ry: 0.075, tilt: -0.42, zOff: 0.030 },
+        { side:  1, rx: 0.205, ry: 0.075, tilt:  0.42, zOff: 0.030 }
       ];
 
       loops.forEach(lp => {
         const steps = 76;
         for (let i = 0; i < steps; i++) {
           const t = (i / steps) * Math.PI * 2;
-          // Damla/fiyonk halkası eğrisi (düğümde dar, dışta zarif kavisli)
-          const u = 0.5 - 0.5 * Math.cos(t); // 0 -> 1 -> 0
+          const u = 0.5 - 0.5 * Math.cos(t);
           const lx = lp.side * (u * lp.rx);
           const ly = Math.sin(t) * lp.ry * Math.pow(u, 0.65);
-          const lz = Math.sin(u * Math.PI) * 0.045 + lp.zOff;
+          const lz = Math.sin(u * Math.PI) * 0.044 + lp.zOff;
 
           const ct = Math.cos(lp.tilt), st = Math.sin(lp.tilt);
           const rx = lx * ct - ly * st;
           const ry = lx * st + ly * ct;
 
-          // Saten şerit genişliği (5 ince iplik katmanı)
           for (let w = -2; w <= 2; w++) {
-            const wFrac = w / 2.0;
-            const sheen = 0.72 + (1.0 - Math.abs(wFrac) * 0.35) * 0.28;
+            const wf = w / 2.0;
+            const nx = lp.side * 0.25;
+            const ny = Math.sin(t) * 0.55 + wf * 0.35;
+            const nz = 0.85;
+            const nL = Math.hypot(nx, ny, nz);
+            const foldShade = 0.72 + 0.28 * u;
             pushPoint(
               batch,
-              rx, bowY + ry + wFrac * 0.022, bowZ + lz + wFrac * 0.014,
+              rx, bowY + ry + wf * 0.021, bowZ + lz + wf * 0.013,
               0, bowY, bowZ,
-              sheen, sheen * 0.98, sheen,
-              1.55 + u * 0.4, 1.85, 3.0, -1.0
+              nx / nL, ny / nL, nz / nL,
+              0.92 * foldShade, 0.88 * foldShade, 0.90 * foldShade,
+              1.5 + u * 0.38, 1.8, 3.0, -1.0
             );
           }
         }
       });
 
-      // İki zarif dalgalı kurdele kuyruğu
+      // Flowing ribbon tails
       [-1, 1].forEach(side => {
         const lenSteps = 92;
         for (let i = 0; i < lenSteps; i++) {
           const u = i / (lenSteps - 1);
-          const cx = side * (0.028 + u * 0.165 + Math.sin(u * 4.2) * 0.024);
+          const cx = side * (0.028 + u * 0.162 + Math.sin(u * 4.2) * 0.024);
           const cy = bowY - 0.015 - u * 0.70;
-          const cz = bowZ + 0.015 + u * 0.11 + Math.sin(u * 3.1) * 0.022;
+          const cz = bowZ + 0.014 + u * 0.11 + Math.sin(u * 3.1) * 0.022;
+          const waveSlope = Math.cos(u * 3.1) * 0.35;
 
           for (let w = -2; w <= 2; w++) {
-            const wFrac = w / 2.0;
-            const ribbonHalfW = 0.024 + u * 0.010;
-            const sheen = 0.66 + (1.0 - Math.abs(wFrac) * 0.32) * 0.34;
+            const wf = w / 2.0;
+            const halfW = 0.023 + u * 0.010;
+            const nx = side * 0.2 + wf * 0.25;
+            const ny = waveSlope;
+            const nz = 0.92;
+            const nL = Math.hypot(nx, ny, nz);
             pushPoint(
               batch,
-              cx + wFrac * ribbonHalfW, cy, cz + Math.abs(wFrac) * 0.008,
+              cx + wf * halfW, cy, cz + Math.abs(wf) * 0.008,
               0, bowY, bowZ,
-              sheen, sheen * 0.97, sheen,
-              1.75 + u * 0.45, 1.80, 3.0, -1.0
+              nx / nL, ny / nL, nz / nL,
+              0.88, 0.84, 0.86,
+              1.7 + u * 0.45, 1.75, 3.0, -1.0
             );
           }
         }
       });
     }
 
-    function addTulleWrapper(batch) {
-      // İnce gümüş-gri şeffaf tül konisi (üst pileli çanak + alt büzgülü etek)
-      const yRings = 62;
-      const aCols = 96;
+    function addOrganzaTulle(batch) {
+      const yRings = 60;
+      const aCols = 94;
 
       for (let ri = 0; ri < yRings; ri++) {
         const t = ri / (yRings - 1);
-        const y = 0.72 - t * 1.80; // +0.72 .. -1.08
+        const y = 0.72 - t * 1.80;
 
-        let baseR;
-        if (y >= -0.34) {
-          const u = (y + 0.34) / 1.06;
-          baseR = 0.095 + Math.pow(u, 0.84) * 0.64;
-        } else {
-          const u = (-0.34 - y) / 0.74;
-          baseR = 0.095 + Math.pow(u, 1.08) * 0.245;
-        }
+        const baseR = (y >= -0.34)
+          ? 0.094 + Math.pow((y + 0.34) / 1.06, 0.84) * 0.635
+          : 0.094 + Math.pow((-0.34 - y) / 0.74, 1.08) * 0.24;
 
         for (let ci = 0; ci < aCols; ci++) {
           const ang = (ci / aCols) * Math.PI * 2 + (ri % 2) * (Math.PI / aCols);
 
-          // Ön üst kısmı doğal buket gibi açık bırak ki güller net parlasın
           if (y > 0.04) {
-            const frontFactor = Math.sin(ang); // +1 ön yüz
-            const cutHeight = 0.16 + (1.0 - frontFactor) * 0.34;
-            if (frontFactor > 0.15 && y > cutHeight) continue;
+            const front = Math.sin(ang);
+            if (front > 0.14 && y > 0.16 + (1.0 - front) * 0.34) continue;
           }
 
-          const pleat = 1.0 + Math.sin(ang * 10.0) * 0.055;
+          const pleat = 1.0 + Math.sin(ang * 10.0) * 0.052;
           const x = Math.cos(ang) * baseR * pleat;
           const z = Math.sin(ang) * baseR * pleat * 0.88;
-
-          // Kenar kıvrımlarında hafif gümüş ışıltı
-          const isEdge = (ri < 3 || ri > yRings - 3) ? 0.18 : 0.0;
-          const lum = 0.46 + (Math.sin(ang * 10.0) * 0.5 + 0.5) * 0.24 + isEdge;
+          const isHem = (ri < 3 || ri > yRings - 3) ? 0.18 : 0.0;
+          const lum = 0.52 + (Math.sin(ang * 10.0) * 0.5 + 0.5) * 0.22 + isHem;
 
           pushPoint(
             batch,
             x, y, z,
             0, -0.34, 0,
-            lum, lum * 0.96, lum * 1.02,
-            1.05 + Math.abs(y + 0.34) * 0.55,
-            1.45 + (ci % 4 === 0 ? 0.4 : 0.0),
+            Math.cos(ang), 0.18, Math.sin(ang),
+            lum, lum * 0.96, lum * 0.99,
+            1.0 + Math.abs(y + 0.34) * 0.55,
+            1.35 + (ci % 4 === 0 ? 0.35 : 0.0),
             4.0, -1.0
           );
         }
       }
     }
 
-    // İki WebGL Buffer Grubu:
-    // 1) Solid (Güller + Yapraklar + Saplar + Cipso + Kurdele) -> Z-buffer tam kapalı, jilet keskinliğinde
-    // 2) Tulle (Şeffaf tül konisi) -> Solid üstüne yumuşak transparan harmanlama
     const solidBatch = makeBatch();
     const tulleBatch = makeBatch();
 
-    // 1. Ana Merkez Gül (t = 0s açılış yıldızı)
-    addParametricRose(solidBatch, 0.0, 0.34, 0.13, 0.39, 0.48, 0.0, 0.0, 0.0, 24, 248, true);
+    ROSES_SPEC.forEach((spec, idx) => addSculptedRose(solidBatch, spec, idx));
+    addBotanicalFoliage(solidBatch);
+    addSatinRibbon(solidBatch);
+    addOrganzaTulle(tulleBatch);
 
-    // 2. Çevredeki 6 Gül (videodaki gibi tek tek tomurcuklanıp açılır)
-    const outerRoses = [
-      { x: -0.37, y: 0.43, z:  0.02, s: 0.285, tx: 0.42, ty:  0.24, tz:  0.34, d: 2.4 },
-      { x:  0.37, y: 0.43, z:  0.02, s: 0.285, tx: 0.42, ty: -0.24, tz: -0.34, d: 3.0 },
-      { x:  0.00, y: 0.63, z: -0.17, s: 0.275, tx: 0.26, ty:  0.00, tz:  0.00, d: 3.6 },
-      { x: -0.45, y: 0.19, z:  0.14, s: 0.255, tx: 0.56, ty:  0.28, tz:  0.46, d: 4.2 },
-      { x:  0.45, y: 0.19, z:  0.14, s: 0.255, tx: 0.56, ty: -0.28, tz: -0.46, d: 4.7 },
-      { x:  0.00, y: 0.06, z:  0.32, s: 0.245, tx: 0.72, ty:  0.00, tz:  0.00, d: 5.2 }
-    ];
-    outerRoses.forEach(r => {
-      addParametricRose(solidBatch, r.x, r.y, r.z, r.s, r.tx, r.ty, r.tz, r.d, 16, 172, false);
-    });
-
-    addLeavesAndStems(solidBatch);
-    addSilverRibbon(solidBatch);
-    addTulleWrapper(tulleBatch);
-
-    function uploadBatch(batch) {
-      function makeBuf(arr) {
-        const b = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    function uploadBatch(b) {
+      const mk = arr => {
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
-        return b;
-      }
+        return buf;
+      };
       return {
-        pos: makeBuf(batch.pos),
-        bud: makeBuf(batch.bud),
-        col: makeBuf(batch.col),
-        meta: makeBuf(batch.meta),
-        phase: makeBuf(batch.phase),
-        count: batch.count
+        pos: mk(b.pos),
+        bud: mk(b.bud),
+        norm: mk(b.norm),
+        col: mk(b.col),
+        meta: mk(b.meta),
+        phase: mk(b.phase),
+        count: b.count
       };
     }
 
@@ -968,29 +1140,21 @@
     const tulleGPU = uploadBatch(tulleBatch);
 
     function bindBatch(gpu) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, gpu.pos);
-      gl.enableVertexAttribArray(loc.aPos);
-      gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, gpu.bud);
-      gl.enableVertexAttribArray(loc.aBudPos);
-      gl.vertexAttribPointer(loc.aBudPos, 3, gl.FLOAT, false, 0, 0);
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, gpu.col);
-      gl.enableVertexAttribArray(loc.aColor);
-      gl.vertexAttribPointer(loc.aColor, 3, gl.FLOAT, false, 0, 0);
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, gpu.meta);
-      gl.enableVertexAttribArray(loc.aMeta);
-      gl.vertexAttribPointer(loc.aMeta, 4, gl.FLOAT, false, 0, 0);
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, gpu.phase);
-      gl.enableVertexAttribArray(loc.aPhase);
-      gl.vertexAttribPointer(loc.aPhase, 1, gl.FLOAT, false, 0, 0);
+      const bind = (buf, attr, size) => {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.enableVertexAttribArray(attr);
+        gl.vertexAttribPointer(attr, size, gl.FLOAT, false, 0, 0);
+      };
+      bind(gpu.pos, loc.aPos, 3);
+      bind(gpu.bud, loc.aBudPos, 3);
+      bind(gpu.norm, loc.aNormal, 3);
+      bind(gpu.col, loc.aColor, 3);
+      bind(gpu.meta, loc.aMeta, 4);
+      bind(gpu.phase, loc.aPhase, 1);
     }
 
     // =========================================================
-    // 4x4 MATRİS & PROJEKSİYON (WEBGL + ETİKET SENKRON)
+    // MATRIX MATH
     // =========================================================
     function mat4Perspective(fovRad, aspect, near, far) {
       const f = 1.0 / Math.tan(fovRad * 0.5);
@@ -1050,7 +1214,7 @@
       const cx = mvp[0] * x + mvp[4] * y + mvp[8] * z + mvp[12];
       const cy = mvp[1] * x + mvp[5] * y + mvp[9] * z + mvp[13];
       const cw = mvp[3] * x + mvp[7] * y + mvp[11] * z + mvp[15];
-      if (cw <= 0.1) return null;
+      if (cw <= 0.08) return null;
       return {
         x: (cx / cw * 0.5 + 0.5) * W,
         y: (1.0 - (cy / cw * 0.5 + 0.5)) * H,
@@ -1058,127 +1222,267 @@
       };
     }
 
+    function shortestAngleTarget(current, desired) {
+      const twoPi = Math.PI * 2;
+      const diff = ((desired - current) % twoPi + twoPi * 1.5) % twoPi - Math.PI;
+      return current + diff;
+    }
+
     // =========================================================
-    // 2D OVERLAY: SÜZÜLEN YAPRAKLAR, ETİKET & TIKLAMA KIVILCIMLARI
+    // 2D OVERLAY: FLOATING PETALS, 3D CURVED PETAL CALLIGRAPHY & TAG
     // =========================================================
-    const floatingPetals = Array.from({ length: 20 }, () => ({
+    const floatingPetals = Array.from({ length: 18 }, () => ({
       x: Math.random(),
       y: Math.random(),
-      size: 5 + Math.random() * 8,
-      vy: 0.00024 + Math.random() * 0.00036,
-      vx: (Math.random() - 0.5) * 0.0002,
+      size: 4.5 + Math.random() * 6.5,
+      vy: 0.00018 + Math.random() * 0.00028,
+      vx: (Math.random() - 0.5) * 0.00015,
       rot: Math.random() * Math.PI * 2,
-      vRot: (Math.random() - 0.5) * 0.014,
+      vRot: (Math.random() - 0.5) * 0.011,
       phase: Math.random() * 6.28,
       shade: Math.floor(Math.random() * 3),
-      alpha: 0.25 + Math.random() * 0.35
+      alpha: 0.16 + Math.random() * 0.24
     }));
 
-    const burstSparks = [];
-    function spawnBurst(sx, sy) {
-      const chars = [...CONFIG.nameWord.toUpperCase().split(""), "♥"];
-      for (let i = 0; i < 14; i++) {
-        const ang = (Math.PI * 2 * i) / 14 + Math.random() * 0.35;
-        const spd = 1.2 + Math.random() * 2.4;
-        burstSparks.push({
+    const microSparks = [];
+    function spawnDelicateSparks(sx, sy) {
+      for (let i = 0; i < 12; i++) {
+        const ang = (Math.PI * 2 * i) / 12 + Math.random() * 0.4;
+        const spd = 0.6 + Math.random() * 1.6;
+        microSparks.push({
           x: sx, y: sy,
           vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 0.85,
-          char: chars[i % chars.length],
+          vy: Math.sin(ang) * spd - 0.45,
+          r: 1.1 + Math.random() * 1.4,
           life: 1.0,
-          decay: 0.018 + Math.random() * 0.012,
-          size: 11 + Math.random() * 5
+          decay: 0.022 + Math.random() * 0.015
         });
       }
     }
 
-    let tagHitBox = { x: 0, y: 0, r: 60, visible: false };
+    let tagHitBox = { x: 0, y: 0, r: 50, visible: false };
+    let roseScreenCoords = [];
 
-    function drawOverlay(elapsed, mvp, textMix) {
+    // Renders crisp, Retina-sharp Cyrillic/Latin text hugging a 3D curved petal rim
+    function drawCurvedPetalText(mvp, rotMat4, rose, text, opts) {
+      const {
+        fontSpec,
+        color,
+        radiusScale,
+        verticalOffset,
+        archSign,       // +1 upper crown (curves downward), -1 lower lip (curves upward)
+        frontDepth,
+        reveal,
+        parallaxShift,
+        letterSpacingPx
+      } = opts;
+
+      if (reveal <= 0.02) return;
+
+      // View-aligned world basis vectors (rows of orthonormal rotMat4)
+      const rx = rotMat4[0], ry = rotMat4[4], rz = rotMat4[8];
+      const ux = rotMat4[1], uy = rotMat4[5], uz = rotMat4[9];
+      const fx = rotMat4[2], fy = rotMat4[6], fz = rotMat4[10];
+
+      const R = rose.s * radiusScale;
+
+      const sampleArc3D = angle => {
+        const a = angle + parallaxShift;
+        const sa = Math.sin(a);
+        const ca = Math.cos(a);
+        const wx = rose.x + rx * (sa * R) + ux * (verticalOffset * rose.s + archSign * (ca - 1.0) * R * 0.88) + fx * (ca * R * frontDepth);
+        const wy = rose.y + ry * (sa * R) + uy * (verticalOffset * rose.s + archSign * (ca - 1.0) * R * 0.88) + fy * (ca * R * frontDepth);
+        const wz = rose.z + rz * (sa * R) + uz * (verticalOffset * rose.s + archSign * (ca - 1.0) * R * 0.88) + fz * (ca * R * frontDepth);
+        return projectToScreen(mvp, wx, wy, wz);
+      };
+
+      const pMid = sampleArc3D(0);
+      const pRef = sampleArc3D(0.18);
+      if (!pMid || !pRef) return;
+
+      const pxPerRad = Math.hypot(pRef.x - pMid.x, pRef.y - pMid.y) / 0.18;
+      if (pxPerRad < 20) return;
+
+      uiCtx.save();
+      uiCtx.font = fontSpec;
+      uiCtx.textAlign = "center";
+      uiCtx.textBaseline = "middle";
+
+      const chars = [...text];
+      const widths = chars.map(ch => uiCtx.measureText(ch).width + letterSpacingPx);
+      const totalPx = widths.reduce((a, b) => a + b, 0);
+
+      // Fit gracefully within a balanced petal arc (max ~1.65 rad)
+      const maxArcRad = 1.68;
+      let scaleFit = 1.0;
+      if (totalPx / pxPerRad > maxArcRad) {
+        scaleFit = (maxArcRad * pxPerRad) / totalPx;
+      }
+
+      const totalRad = (totalPx * scaleFit) / pxPerRad;
+      let cursorRad = -totalRad * 0.5;
+
+      for (let i = 0; i < chars.length; i++) {
+        const ch = chars[i];
+        const chRad = (widths[i] * scaleFit) / pxPerRad;
+        const centerRad = cursorRad + chRad * 0.5;
+        cursorRad += chRad;
+
+        if (ch === " ") continue;
+
+        // Smooth sequential ink reveal across the petal curve
+        const charStart = (i / Math.max(1, chars.length)) * 0.55;
+        const charAlpha = Math.max(0, Math.min(1, (reveal - charStart) / 0.45));
+        if (charAlpha <= 0.01) continue;
+
+        const pC = sampleArc3D(centerRad);
+        const pL = sampleArc3D(centerRad - 0.025);
+        const pR = sampleArc3D(centerRad + 0.025);
+        if (!pC || !pL || !pR) continue;
+
+        const tangent = Math.atan2(pR.y - pL.y, pR.x - pL.x);
+        // Subtle 3D perspective size taper toward curved sides
+        const perspScale = scaleFit * (0.90 + 0.12 * Math.cos(centerRad));
+
+        uiCtx.save();
+        uiCtx.translate(pC.x, pC.y);
+        uiCtx.rotate(tangent);
+        uiCtx.scale(perspScale, perspScale);
+        uiCtx.globalAlpha = charAlpha;
+
+        // Clean dark velvet shadow for effortless legibility over petals (no muddy glow)
+        uiCtx.shadowColor = "rgba(6, 1, 4, 0.92)";
+        uiCtx.shadowBlur = 10;
+        uiCtx.shadowOffsetY = 1;
+        uiCtx.fillStyle = color;
+        uiCtx.fillText(ch, 0, 0);
+        uiCtx.restore();
+      }
+
+      uiCtx.restore();
+    }
+
+    function drawOverlay(elapsed, mvp, rotMat4) {
       uiCtx.clearRect(0, 0, W, H);
       const theme = THEMES[currentTheme];
 
-      // 1) Arka plan kenarlarında yavaşça süzülen gül yaprakları
+      // 1) Quiet drifting petals
       for (const p of floatingPetals) {
         p.y += p.vy;
-        p.x += p.vx + Math.sin(elapsed * 0.8 + p.phase) * 0.00014;
+        p.x += p.vx + Math.sin(elapsed * 0.7 + p.phase) * 0.0001;
         p.rot += p.vRot;
         if (p.y > 1.06) { p.y = -0.06; p.x = Math.random(); }
-        if (p.x < -0.08) p.x = 1.08;
-        if (p.x > 1.08) p.x = -0.08;
+        if (p.x < -0.06) p.x = 1.06;
+        if (p.x > 1.06) p.x = -0.06;
 
-        // Buket merkezinden hafifçe uzaklaştırarak kenarlarda derinlik verir
         uiCtx.save();
         uiCtx.translate(p.x * W, p.y * H);
         uiCtx.rotate(p.rot);
-        uiCtx.globalAlpha = p.alpha * (1.0 - textMix * 0.55);
+        uiCtx.globalAlpha = p.alpha * (1.0 - focusMix * 0.65);
         uiCtx.fillStyle = theme.petal[p.shade];
         uiCtx.beginPath();
-        uiCtx.ellipse(0, 0, p.size, p.size * 0.52, 0, 0, Math.PI * 2);
+        uiCtx.ellipse(0, 0, p.size, p.size * 0.48, 0, 0, Math.PI * 2);
         uiCtx.fill();
         uiCtx.restore();
       }
 
-      // 2) Kurdele ucundan sarkan hediye etiketi ("for my princessa Inessa")
-      const tagAlpha = Math.max(0, Math.min(1, (elapsed - 2.3) / 0.9)) * (1.0 - textMix * 0.85);
+      // 2) Store live screen positions of all 7 roses for accurate tap hit-testing
+      roseScreenCoords = ROSES_SPEC.map((r, idx) => {
+        const pt = projectToScreen(mvp, r.x, r.y, r.z);
+        return pt ? { idx, x: pt.x, y: pt.y, w: pt.w, s: r.s } : null;
+      });
+
+      // 3) Curved Cyrillic + English Calligraphy along the focused rose's petals
+      if (focusMix > 0.08 && lastSelectedRose >= 0) {
+        const rose = ROSES_SPEC[lastSelectedRose];
+        const reveal = Math.max(0, Math.min(1, (focusMix - 0.16) / 0.78));
+        const parallaxShift = Math.max(-0.22, Math.min(0.22, (rotY - lockRotY) * 0.28));
+
+        const mainPx = Math.round(Math.max(19, Math.min(26, W * 0.056)));
+        const subPx  = Math.round(Math.max(10, Math.min(12, W * 0.027)));
+
+        // Upper petal crown: Russian affectionate phrase
+        drawCurvedPetalText(mvp, rotMat4, rose, rose.ru, {
+          fontSpec: `italic 400 ${mainPx}px "Cormorant Garamond", Georgia, serif`,
+          color: theme.inkMain,
+          radiusScale: 1.02,
+          verticalOffset: 1.08,
+          archSign: 1.0,
+          frontDepth: 0.45,
+          reveal,
+          parallaxShift,
+          letterSpacingPx: 1.2
+        });
+
+        // Lower petal lip: delicate whispered subtitle
+        drawCurvedPetalText(mvp, rotMat4, rose, rose.sub, {
+          fontSpec: `300 ${subPx}px "Inter", sans-serif`,
+          color: theme.inkSub,
+          radiusScale: 0.98,
+          verticalOffset: -1.04,
+          archSign: -1.0,
+          frontDepth: 0.45,
+          reveal: Math.max(0, Math.min(1, (reveal - 0.18) / 0.82)),
+          parallaxShift: parallaxShift * 0.85,
+          letterSpacingPx: 3.4
+        });
+      }
+
+      // 4) Hanging satin ribbon tag ("for my princessa Inessa")
+      const tagAlpha = Math.max(0, Math.min(1, (elapsed - 2.3) / 1.0)) * (1.0 - focusMix * 0.92);
       tagHitBox.visible = false;
 
-      if (tagAlpha > 0.04) {
+      if (tagAlpha > 0.03) {
         const knot = projectToScreen(mvp, 0.04, -0.35, 0.12);
-        const sway = Math.sin(elapsed * 1.4) * 0.018;
-        const anchor = projectToScreen(mvp, 0.25 + sway, -0.58, 0.16);
+        const sway = Math.sin(elapsed * 1.2) * 0.015;
+        const anchor = projectToScreen(mvp, 0.24 + sway, -0.57, 0.16);
 
         if (knot && anchor) {
-          const fontSize = Math.max(9.5, Math.min(11.5, W * 0.027));
-          uiCtx.font = `500 ${fontSize}px "SF Mono", Menlo, Consolas, monospace`;
+          const fontSize = Math.max(12.5, Math.min(15, W * 0.036));
+          uiCtx.font = `italic 400 ${fontSize}px "Cormorant Garamond", Georgia, serif`;
           const textW = uiCtx.measureText(CONFIG.tagText).width;
-          const cardW = textW + 24;
-          const cardH = 28;
-          const angle = 0.28 + Math.sin(elapsed * 1.4) * 0.025;
+          const cardW = textW + 26;
+          const cardH = 29;
+          const angle = 0.24 + Math.sin(elapsed * 1.2) * 0.02;
 
-          // Ekranın sağından ASLA taşmaması için akıllı sınır kilidi
-          const projRightX = anchor.x + Math.cos(angle) * cardW;
           let ax = anchor.x;
           let ay = anchor.y;
-          const margin = 12;
-          if (projRightX > W - margin) {
-            ax -= (projRightX - (W - margin));
-          }
-          if (ax < margin + 10) ax = margin + 10;
+          const margin = 14;
+          const rightEdge = ax + Math.cos(angle) * cardW;
+          if (rightEdge > W - margin) ax -= (rightEdge - (W - margin));
+          if (ax < margin + 8) ax = margin + 8;
 
           uiCtx.save();
           uiCtx.globalAlpha = tagAlpha;
 
-          // İnce kesikli gümüş ip
-          uiCtx.strokeStyle = "rgba(255, 224, 238, 0.58)";
-          uiCtx.lineWidth = 1.0;
-          uiCtx.setLineDash([2.5, 3.0]);
+          // Fine silk cord
+          uiCtx.strokeStyle = "rgba(246, 228, 236, 0.42)";
+          uiCtx.lineWidth = 0.85;
           uiCtx.beginPath();
           uiCtx.moveTo(knot.x, knot.y);
-          uiCtx.lineTo(ax, ay);
+          uiCtx.quadraticCurveTo((knot.x + ax) * 0.5 - 6, (knot.y + ay) * 0.5 + 8, ax, ay);
           uiCtx.stroke();
-          uiCtx.setLineDash([]);
 
-          // Etiket kartı
+          // Matte stationery tag
           uiCtx.translate(ax, ay);
           uiCtx.rotate(angle);
 
-          uiCtx.fillStyle = "rgba(14, 5, 11, 0.88)";
-          uiCtx.strokeStyle = "rgba(255, 224, 238, 0.72)";
-          uiCtx.lineWidth = 1.0;
+          uiCtx.fillStyle = "rgba(11, 5, 8, 0.90)";
+          uiCtx.strokeStyle = "rgba(246, 224, 234, 0.44)";
+          uiCtx.lineWidth = 0.9;
           uiCtx.beginPath();
-          uiCtx.roundRect(-6, -cardH * 0.5, cardW, cardH, 3.5);
+          uiCtx.roundRect(-6, -cardH * 0.5, cardW, cardH, 2);
           uiCtx.fill();
           uiCtx.stroke();
 
-          // İp deliği
-          uiCtx.fillStyle = "rgba(255, 230, 242, 0.9)";
+          // Eyelet
+          uiCtx.fillStyle = "rgba(246, 226, 236, 0.82)";
           uiCtx.beginPath();
-          uiCtx.arc(2.5, 0, 2.0, 0, Math.PI * 2);
+          uiCtx.arc(2.5, 0, 1.8, 0, Math.PI * 2);
           uiCtx.fill();
 
-          // Etiket yazısı
-          uiCtx.fillStyle = "rgba(255, 242, 248, 0.96)";
+          // Tag text
+          uiCtx.fillStyle = "rgba(252, 240, 245, 0.94)";
           uiCtx.textAlign = "left";
           uiCtx.textBaseline = "middle";
           uiCtx.fillText(CONFIG.tagText, 11, 0.5);
@@ -1194,58 +1498,96 @@
         }
       }
 
-      // 3) Dokunma kıvılcımları
-      for (let i = burstSparks.length - 1; i >= 0; i--) {
-        const sp = burstSparks[i];
+      // 5) Restrained micro-sparkles on tap
+      for (let i = microSparks.length - 1; i >= 0; i--) {
+        const sp = microSparks[i];
         sp.x += sp.vx;
         sp.y += sp.vy;
-        sp.vy += 0.03;
+        sp.vy += 0.018;
         sp.life -= sp.decay;
         if (sp.life <= 0) {
-          burstSparks.splice(i, 1);
+          microSparks.splice(i, 1);
           continue;
         }
         uiCtx.save();
-        uiCtx.globalAlpha = sp.life;
-        uiCtx.font = `700 ${sp.size}px -apple-system, BlinkMacSystemFont, sans-serif`;
-        uiCtx.fillStyle = sp.char === "♥" ? theme.heart : "#ffd4e8";
-        uiCtx.textAlign = "center";
-        uiCtx.textBaseline = "middle";
-        uiCtx.fillText(sp.char, sp.x, sp.y);
+        uiCtx.globalAlpha = sp.life * 0.8;
+        uiCtx.fillStyle = theme.inkMain;
+        uiCtx.beginPath();
+        uiCtx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+        uiCtx.fill();
         uiCtx.restore();
       }
     }
 
     // =========================================================
-    // KAMERA, DAKTİLO METİN VE ANİMASYON DÖNGÜSÜ
+    // CAMERA, FOCUS & INTERACTION STATE
     // =========================================================
     let startTime = performance.now();
     let rotY = 0.0, rotX = 0.06;
     let targetRotY = 0.0, targetRotX = 0.06;
     let velY = 0.0, velX = 0.0;
+
     let zoom = 1.0, targetZoom = 1.0;
-    let focusY = -0.05, targetFocusY = -0.05;
-    let textMix = 0.0;
-    let forceTextMode = false;
+    let pivotX = 0.0, pivotY = -0.05, pivotZ = 0.0;
+    let targetPivotX = 0.0, targetPivotY = -0.05, targetPivotZ = 0.0;
+
+    let selectedRose = -1;
+    let lastSelectedRose = -1;
+    let focusMix = 0.0;
+    let lockRotY = 0.0;
     let autoSpin = true;
 
     const topMsgEl = document.getElementById("topMsg");
     const bottomMsgEl = document.getElementById("bottomMsg");
+    const hintTextEl = document.getElementById("hintText");
+    const btnExplore = document.getElementById("btnExplore");
+    const roseNav = document.getElementById("roseNav");
+    const navCounter = document.getElementById("navCounter");
+
+    function focusRose(idx) {
+      const r = ROSES_SPEC[idx];
+      selectedRose = idx;
+      lastSelectedRose = idx;
+      autoSpin = false;
+      velX = velY = 0;
+
+      targetPivotX = r.x;
+      targetPivotY = r.y;
+      targetPivotZ = r.z;
+      targetZoom = r.hero ? 2.55 : 3.05;
+      targetRotY = shortestAngleTarget(rotY, r.viewRotY);
+      targetRotX = r.viewRotX;
+      lockRotY = targetRotY;
+
+      btnExplore.textContent = "full bouquet";
+      btnExplore.classList.add("active");
+      roseNav.classList.add("visible");
+      navCounter.textContent = `${String(idx + 1).padStart(2, "0")} / 07`;
+      topMsgEl.classList.add("dimmed");
+      hintTextEl.style.opacity = "0";
+    }
+
+    function clearFocus() {
+      selectedRose = -1;
+      targetPivotX = 0.0;
+      targetPivotY = -0.05;
+      targetPivotZ = 0.0;
+      targetZoom = 1.0;
+      targetRotX = 0.06;
+      autoSpin = true;
+
+      btnExplore.textContent = "explore";
+      btnExplore.classList.remove("active");
+      roseNav.classList.remove("visible");
+      topMsgEl.classList.remove("dimmed");
+    }
 
     function updateTypewriter(elapsed) {
-      const topP = Math.max(0, Math.min(1, (elapsed - 0.9) / 2.0));
+      const topP = Math.max(0, Math.min(1, (elapsed - 0.8) / 2.1));
       topMsgEl.textContent = CONFIG.topText.slice(0, Math.floor(topP * CONFIG.topText.length));
 
-      const botP = Math.max(0, Math.min(1, (elapsed - 5.8) / 1.5));
-      if (botP >= 1) {
-        if (!bottomMsgEl.dataset.done) {
-          bottomMsgEl.innerHTML = `${CONFIG.bottomText}<span class="heart-pulse">♥</span>`;
-          bottomMsgEl.dataset.done = "1";
-        }
-      } else {
-        bottomMsgEl.dataset.done = "";
-        bottomMsgEl.textContent = CONFIG.bottomText.slice(0, Math.floor(botP * CONFIG.bottomText.length));
-      }
+      const botP = Math.max(0, Math.min(1, (elapsed - 5.4) / 1.4));
+      bottomMsgEl.textContent = CONFIG.bottomText.slice(0, Math.floor(botP * CONFIG.bottomText.length));
     }
 
     function applyThemeUniforms() {
@@ -1254,47 +1596,56 @@
       gl.uniform3fv(loc.uRoseMid, t.mid);
       gl.uniform3fv(loc.uRoseBright, t.bright);
       gl.uniform3fv(loc.uRoseRim, t.rim);
-      document.documentElement.style.setProperty("--heart", t.heart);
+      gl.uniform3fv(loc.uRoseSSS, t.sss);
     }
 
+    // =========================================================
+    // MAIN 60 FPS RENDER LOOP
+    // =========================================================
     function render(now) {
       const elapsed = (now - startTime) / 1000;
       const theme = THEMES[currentTheme];
 
-      // Videodaki sinematik yakın plandan uzaklaşan açılış kamerası
-      const introT = Math.min(1.0, Math.max(0.0, (elapsed - 1.1) / 2.4));
+      // Cinematic close-to-full opening camera
+      const introT = Math.min(1.0, Math.max(0.0, (elapsed - 1.1) / 2.5));
       const introEase = 1.0 - Math.pow(1.0 - introT, 3.0);
-      const introZoom = 2.05 - introEase * 1.05; // 2.05 -> 1.0
-      const introShiftY = (1.0 - introEase) * 0.42;
+      const introZoom = 2.05 - introEase * 1.05;
+      const introShiftY = (1.0 - introEase) * 0.40;
 
-      if (autoSpin && !forceTextMode) {
-        targetRotY += 0.0028;
+      if (autoSpin && selectedRose === -1) {
+        targetRotY += 0.0024;
       } else if (!isDragging) {
         targetRotY += velY;
         targetRotX = Math.max(-0.55, Math.min(0.65, targetRotX + velX));
-        velY *= 0.92;
-        velX *= 0.92;
+        velY *= 0.91;
+        velX *= 0.91;
       }
 
-      rotY += (targetRotY - rotY) * 0.09;
-      rotX += (targetRotX - rotX) * 0.09;
-      zoom += (targetZoom - zoom) * 0.08;
-      focusY += (targetFocusY - focusY) * 0.08;
+      const lerpCam = 0.085;
+      rotY += (targetRotY - rotY) * lerpCam;
+      rotX += (targetRotX - rotX) * lerpCam;
+      zoom += (targetZoom - zoom) * 0.075;
+      pivotX += (targetPivotX - pivotX) * 0.08;
+      pivotY += (targetPivotY - pivotY) * 0.08;
+      pivotZ += (targetPivotZ - pivotZ) * 0.08;
 
-      // Yakınlaştırıldıkça veya INESSA modu açılınca harfleri keskin şekilde ortaya çıkar
-      const autoTextTarget = Math.max(0.0, Math.min(1.0, (zoom - 1.42) / 0.65));
-      const targetTextMix = forceTextMode ? 1.0 : autoTextTarget;
-      textMix += (targetTextMix - textMix) * 0.1;
+      const targetFocus = selectedRose >= 0 ? 1.0 : 0.0;
+      focusMix += (targetFocus - focusMix) * 0.08;
+      if (selectedRose === -1 && focusMix < 0.01) {
+        lastSelectedRose = -1;
+      }
 
       const aspect = W / Math.max(1, H);
       const baseDist = aspect < 0.72 ? (3.55 / Math.max(0.56, aspect / 0.63)) : 3.45;
       const effectiveZoom = zoom * introZoom;
       const camDist = baseDist / effectiveZoom;
 
-      const proj = mat4Perspective((42 * Math.PI) / 180, aspect, 0.2, 30.0);
-      const view = mat4Translate(0.0, -(focusY + introShiftY), -camDist);
+      const proj = mat4Perspective((41 * Math.PI) / 180, aspect, 0.15, 30.0);
       const rotMat4 = mat4Mul(mat4RotX(rotX), mat4RotY(rotY));
-      const mvp = mat4Mul(proj, mat4Mul(view, rotMat4));
+      const toPivot = mat4Translate(-pivotX, -(pivotY + introShiftY), -pivotZ);
+      const camTrans = mat4Translate(0.0, 0.0, -camDist);
+      const mv = mat4Mul(camTrans, mat4Mul(rotMat4, toPivot));
+      const mvp = mat4Mul(proj, mv);
 
       const rotMat3 = new Float32Array([
         rotMat4[0], rotMat4[1], rotMat4[2],
@@ -1306,22 +1657,17 @@
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
       gl.useProgram(program);
-      gl.uniformMatrix4fv(loc.uMVP, false, mvp);
+      gl.uniformMatrix4fv(loc.uMV, false, mv);
+      gl.uniformMatrix4fv(loc.uProj, false, proj);
       gl.uniformMatrix3fv(loc.uRotMat, false, rotMat3);
       gl.uniform1f(loc.uTime, elapsed);
       gl.uniform1f(loc.uViewportH, H);
       gl.uniform1f(loc.uDPR, DPR);
-      gl.uniform1f(loc.uTextMix, textMix);
-      gl.uniform1f(loc.uZoom, effectiveZoom);
-      gl.uniform1f(loc.uAtlasSlots, ATLAS_SLOTS);
-
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, atlasTex);
-      gl.uniform1i(loc.uAtlas, 0);
-
+      gl.uniform1f(loc.uSelectedRose, lastSelectedRose);
+      gl.uniform1f(loc.uFocusMix, focusMix);
       applyThemeUniforms();
 
-      // PASS 1: Solid (Güller, Yapraklar, Kurdele) - Tam Z-Buffer derinlik keskinliği
+      // Pass 1: Solid botanical geometry with depth test
       gl.enable(gl.DEPTH_TEST);
       gl.depthMask(true);
       gl.enable(gl.BLEND);
@@ -1329,31 +1675,66 @@
       bindBatch(solidGPU);
       gl.drawArrays(gl.POINTS, 0, solidGPU.count);
 
-      // PASS 2: Tül Ambalaj (Transparan doku, arka kısımları güllerin arkasında kalır)
+      // Pass 2: Sheer organza tulle
       gl.depthMask(false);
       bindBatch(tulleGPU);
       gl.drawArrays(gl.POINTS, 0, tulleGPU.count);
       gl.depthMask(true);
 
-      drawOverlay(elapsed, mvp, textMix);
+      drawOverlay(elapsed, mvp, rotMat4);
       updateTypewriter(elapsed);
       requestAnimationFrame(render);
     }
 
     // =========================================================
-    // DOKUNMATİK & FARE ETKİLEŞİMLERİ
+    // POINTER & TOUCH INTERACTIONS
     // =========================================================
     let isDragging = false;
     let dragDist = 0;
     let lastX = 0, lastY = 0;
     let pinchDist0 = 0, pinchZoom0 = 1.0;
 
+    function findClosestRose(sx, sy, maxPx) {
+      let best = -1;
+      let bestScore = Infinity;
+      for (const r of roseScreenCoords) {
+        if (!r) continue;
+        const d = Math.hypot(sx - r.x, sy - r.y);
+        if (d < maxPx && d < bestScore) {
+          bestScore = d;
+          best = r.idx;
+        }
+      }
+      return best;
+    }
+
     function handleTap(x, y) {
+      // 1) Hanging ribbon tag opens letter
       if (tagHitBox.visible && Math.hypot(x - tagHitBox.x, y - tagHitBox.y) < tagHitBox.r) {
         openNoteModal();
         return;
       }
-      spawnBurst(x, y);
+
+      // 2) Tapping a rose focuses it (or tapping another switches cleanly)
+      const hitRadius = selectedRose === -1 ? Math.min(W, H) * 0.14 : Math.min(W, H) * 0.11;
+      const hitRose = findClosestRose(x, y, hitRadius);
+
+      if (hitRose >= 0) {
+        if (selectedRose === hitRose) {
+          spawnDelicateSparks(x, y);
+        } else {
+          focusRose(hitRose);
+          spawnDelicateSparks(x, y);
+        }
+        return;
+      }
+
+      // 3) Tapping empty dark space returns to full bouquet
+      if (selectedRose >= 0) {
+        clearFocus();
+      } else {
+        spawnDelicateSparks(x, y);
+      }
     }
 
     glCanvas.addEventListener("mousedown", e => {
@@ -1370,8 +1751,8 @@
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
       dragDist += Math.hypot(dx, dy);
-      velY = dx * 0.0065;
-      velX = dy * 0.005;
+      velY = dx * 0.0062;
+      velX = dy * 0.0048;
       targetRotY += velY;
       targetRotX = Math.max(-0.55, Math.min(0.65, targetRotX + velX));
       lastX = e.clientX;
@@ -1386,8 +1767,13 @@
 
     glCanvas.addEventListener("wheel", e => {
       e.preventDefault();
-      targetZoom = Math.max(0.75, Math.min(3.1, targetZoom - e.deltaY * 0.0014));
-      if (targetZoom < 1.35 && forceTextMode) exitTextMode();
+      targetZoom = Math.max(0.78, Math.min(3.3, targetZoom - e.deltaY * 0.0014));
+      if (targetZoom > 1.75 && selectedRose === -1) {
+        const centerRose = findClosestRose(W * 0.5, H * 0.48, Math.min(W, H) * 0.45);
+        focusRose(centerRose >= 0 ? centerRose : 0);
+      } else if (targetZoom < 1.35 && selectedRose >= 0) {
+        clearFocus();
+      }
     }, { passive: false });
 
     glCanvas.addEventListener("touchstart", e => {
@@ -1413,8 +1799,8 @@
         const dx = e.touches[0].clientX - lastX;
         const dy = e.touches[0].clientY - lastY;
         dragDist += Math.hypot(dx, dy);
-        velY = dx * 0.0075;
-        velX = dy * 0.0055;
+        velY = dx * 0.0072;
+        velX = dy * 0.0052;
         targetRotY += velY;
         targetRotX = Math.max(-0.55, Math.min(0.65, targetRotX + velX));
         lastX = e.touches[0].clientX;
@@ -1424,12 +1810,14 @@
           e.touches[0].clientX - e.touches[1].clientX,
           e.touches[0].clientY - e.touches[1].clientY
         );
-        targetZoom = Math.max(0.75, Math.min(3.2, pinchZoom0 * (dist / pinchDist0)));
-        if (targetZoom > 1.5) {
-          targetFocusY = 0.28;
+        const nextZ = Math.max(0.78, Math.min(3.3, pinchZoom0 * (dist / pinchDist0)));
+        if (nextZ > 1.75 && selectedRose === -1) {
+          const centerRose = findClosestRose(W * 0.5, H * 0.48, Math.min(W, H) * 0.45);
+          focusRose(centerRose >= 0 ? centerRose : 0);
+        } else if (nextZ < 1.38 && selectedRose >= 0) {
+          clearFocus();
         } else {
-          targetFocusY = -0.05;
-          if (forceTextMode) exitTextMode();
+          targetZoom = nextZ;
         }
       }
     }, { passive: true });
@@ -1445,7 +1833,7 @@
     });
 
     // =========================================================
-    // BUTONLAR & GİZLİ NOT PENCERESİ
+    // CONTROLS & LETTER MODAL
     // =========================================================
     const noteModal = document.getElementById("noteModal");
     document.getElementById("modalTitle").textContent = CONFIG.noteTitle;
@@ -1463,60 +1851,46 @@
       if (e.target === noteModal) noteModal.classList.remove("open");
     });
 
-    const btnNameZoom = document.getElementById("btnNameZoom");
-
-    function exitTextMode() {
-      forceTextMode = false;
-      btnNameZoom.classList.remove("active");
-      btnNameZoom.textContent = "INESSA Harfleri";
-    }
-
-    btnNameZoom.addEventListener("click", () => {
-      forceTextMode = !forceTextMode;
-      if (forceTextMode) {
-        targetZoom = 2.45;
-        targetFocusY = 0.34;
-        targetRotX = 0.14;
-        targetRotY = Math.round(targetRotY / (Math.PI * 2)) * (Math.PI * 2);
-        autoSpin = false;
-        btnNameZoom.classList.add("active");
-        btnNameZoom.textContent = "Tam Buket";
+    btnExplore.addEventListener("click", () => {
+      if (selectedRose === -1) {
+        focusRose(0);
       } else {
-        targetZoom = 1.0;
-        targetFocusY = -0.05;
-        targetRotX = 0.06;
-        autoSpin = true;
-        btnNameZoom.classList.remove("active");
-        btnNameZoom.textContent = "INESSA Harfleri";
+        clearFocus();
       }
     });
 
+    document.getElementById("btnPrev").addEventListener("click", () => {
+      const next = selectedRose <= 0 ? ROSES_SPEC.length - 1 : selectedRose - 1;
+      focusRose(next);
+    });
+
+    document.getElementById("btnNext").addEventListener("click", () => {
+      const next = (selectedRose + 1) % ROSES_SPEC.length;
+      focusRose(next);
+    });
+
     document.getElementById("btnReplay").addEventListener("click", () => {
+      clearFocus();
       startTime = performance.now();
-      bottomMsgEl.dataset.done = "";
-      bottomMsgEl.textContent = "";
       topMsgEl.textContent = "";
-      exitTextMode();
-      targetZoom = 1.0;
-      targetFocusY = -0.05;
+      bottomMsgEl.textContent = "";
       targetRotY = 0.0;
       targetRotX = 0.06;
       velX = velY = 0;
       autoSpin = true;
     });
 
-    document.querySelectorAll(".dot").forEach(dot => {
-      dot.addEventListener("click", () => {
-        document.querySelectorAll(".dot").forEach(d => d.classList.remove("active"));
-        dot.classList.add("active");
-        currentTheme = dot.dataset.theme;
+    document.querySelectorAll(".swatch").forEach(sw => {
+      sw.addEventListener("click", () => {
+        document.querySelectorAll(".swatch").forEach(s => s.classList.remove("active"));
+        sw.classList.add("active");
+        currentTheme = sw.dataset.theme;
       });
     });
 
     setTimeout(() => {
-      const hint = document.getElementById("hintText");
-      if (hint) hint.style.opacity = "0";
-    }, 9500);
+      hintTextEl.style.opacity = "0";
+    }, 9000);
 
     requestAnimationFrame(render);
   </script>
