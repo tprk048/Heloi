@@ -12,9 +12,9 @@
   <style>
     :root {
       --ink: rgba(252, 240, 245, 0.92);
-      --ink-soft: rgba(252, 240, 245, 0.50);
+      --ink-soft: rgba(252, 240, 245, 0.48);
       --ink-faint: rgba(252, 240, 245, 0.28);
-      --line: rgba(252, 228, 238, 0.14);
+      --line: rgba(252, 228, 238, 0.13);
       --heart: #ff4785;
     }
 
@@ -76,8 +76,8 @@
       font-weight: 300;
       font-size: clamp(12.5px, 3.3vw, 15.5px);
       letter-spacing: 0.08em;
-      color: rgba(255, 232, 242, 0.90);
-      text-shadow: 0 0 18px rgba(255, 65, 138, 0.45);
+      color: rgba(255, 234, 243, 0.90);
+      text-shadow: 0 0 18px rgba(255, 65, 138, 0.44);
       min-height: 24px;
       transition: opacity 0.45s ease, transform 0.45s ease;
     }
@@ -89,15 +89,15 @@
 
     .bottom-chrome {
       position: fixed;
-      bottom: max(14px, env(safe-area-inset-bottom));
+      bottom: max(12px, env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
       width: 93%;
-      max-width: 450px;
+      max-width: 456px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 9px;
+      gap: 7px;
       z-index: 10;
       pointer-events: none;
     }
@@ -106,9 +106,9 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
-      min-height: 32px;
-      transition: opacity 0.4s ease;
+      gap: 3px;
+      min-height: 30px;
+      transition: opacity 0.38s ease;
     }
 
     .signature-block.hidden {
@@ -118,11 +118,11 @@
     .bottom-message {
       font-family: "JetBrains Mono", Menlo, Consolas, monospace;
       font-weight: 300;
-      font-size: clamp(12.5px, 3.3vw, 15px);
+      font-size: clamp(12px, 3.2vw, 14.5px);
       letter-spacing: 0.09em;
       color: rgba(255, 232, 242, 0.90);
-      text-shadow: 0 0 16px rgba(255, 65, 138, 0.40);
-      min-height: 20px;
+      text-shadow: 0 0 16px rgba(255, 65, 138, 0.38);
+      min-height: 19px;
     }
 
     .heart-pulse {
@@ -140,7 +140,7 @@
     }
 
     .micro-hint {
-      font-size: 8.5px;
+      font-size: 8px;
       letter-spacing: 0.13em;
       text-transform: uppercase;
       color: var(--ink-faint);
@@ -149,21 +149,36 @@
       white-space: nowrap;
     }
 
-    .hairline-dock {
+    .dock-rows {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .dock-row {
       width: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding-top: 9px;
-      border-top: 1px solid var(--line);
-      pointer-events: auto;
     }
 
-    .dock-left, .dock-right {
+    .dock-row.primary {
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+    }
+
+    .dock-row.secondary {
+      padding-top: 6px;
+      border-top: 1px solid rgba(252, 228, 238, 0.07);
+    }
+
+    .dock-group {
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
       flex-shrink: 0;
     }
 
@@ -172,12 +187,12 @@
       border: none;
       color: var(--ink-soft);
       font-family: inherit;
-      font-size: 9px;
+      font-size: 8.8px;
       font-weight: 400;
-      letter-spacing: 0.14em;
+      letter-spacing: 0.13em;
       text-transform: uppercase;
       cursor: pointer;
-      padding: 4px 1px;
+      padding: 3px 1px;
       white-space: nowrap;
       transition: color 0.22s ease, text-shadow 0.22s ease;
     }
@@ -185,7 +200,32 @@
     .text-btn:hover,
     .text-btn.active {
       color: #fff;
-      text-shadow: 0 0 10px rgba(255, 110, 170, 0.7);
+      text-shadow: 0 0 10px rgba(255, 115, 175, 0.72);
+    }
+
+    .mode-pill {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 210, 230, 0.20);
+      border-radius: 999px;
+      padding: 3px 9px;
+      color: rgba(255, 234, 244, 0.86);
+      font-family: inherit;
+      font-size: 8.2px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.22s ease;
+    }
+
+    .mode-pill:hover {
+      border-color: rgba(255, 160, 204, 0.55);
+      color: #fff;
+    }
+
+    .sep {
+      color: rgba(255, 220, 236, 0.22);
+      font-size: 9px;
     }
 
     .pigments {
@@ -220,6 +260,7 @@
       border: 1px solid rgba(255, 236, 245, 0.55);
     }
 
+    /* Editorial Russian Letter Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -330,22 +371,35 @@
   <div class="bottom-chrome">
     <div class="signature-block" id="signatureBlock">
       <div class="bottom-message" id="bottomMsg"></div>
-      <div class="micro-hint" id="hintText">pinch to see words &middot; double-tap for inessa &middot; tap tag</div>
+      <div class="micro-hint" id="hintText">pinch to read &middot; double-tap for inessa &middot; tap tag</div>
     </div>
 
-    <div class="hairline-dock">
-      <div class="dock-left">
-        <button class="text-btn" id="btnZoom">read words</button>
-        <button class="text-btn" id="btnMorph">inessa</button>
+    <div class="dock-rows">
+      <div class="dock-row secondary">
+        <div class="dock-group">
+          <button class="text-btn active" data-bouquet="roses">roses</button>
+          <span class="sep">&middot;</span>
+          <button class="text-btn" data-bouquet="daisies">daisies</button>
+          <span class="sep">&middot;</span>
+          <button class="text-btn" data-bouquet="mixed">mixed</button>
+        </div>
+        <button class="mode-pill" id="btnTextMode">mode: optical</button>
       </div>
 
-      <div class="dock-right">
-        <button class="text-btn" id="btnSound">sound</button>
-        <button class="text-btn" id="btnReplay">replay</button>
-        <div class="pigments" aria-label="Palette">
-          <button class="swatch active" data-theme="pink" style="background:#f5428d;" aria-label="Pink"></button>
-          <button class="swatch" data-theme="red" style="background:#db1a37;" aria-label="Red"></button>
-          <button class="swatch" data-theme="white" style="background:#f0dfe7;" aria-label="White"></button>
+      <div class="dock-row primary">
+        <div class="dock-group">
+          <button class="text-btn" id="btnZoom">zoom</button>
+          <button class="text-btn" id="btnMorph">inessa</button>
+        </div>
+
+        <div class="dock-group">
+          <button class="text-btn" id="btnSound">sound</button>
+          <button class="text-btn" id="btnReplay">replay</button>
+          <div class="pigments" aria-label="Palette">
+            <button class="swatch active" data-theme="pink" style="background:#f5428d;" aria-label="Pink"></button>
+            <button class="swatch" data-theme="red" style="background:#db1a37;" aria-label="Red"></button>
+            <button class="swatch" data-theme="white" style="background:#f0dfe7;" aria-label="White"></button>
+          </div>
         </div>
       </div>
     </div>
@@ -371,12 +425,19 @@
       bottomText: "Yours, forever.",
       morphMain: "ИНЕССА",
       morphSub: "for my princessa ♥",
+      zoomPoem: [
+        "Инесса",
+        "моя принцесса",
+        "люблю тебя",
+        "ты — мой свет",
+        "моё счастье",
+        "навсегда ♥"
+      ],
       noteTitle: "Для моей принцессы Инессы",
       noteBody:
-        "Живые цветы однажды увянут,\nно этот букет соткан из света и нежных слов для тебя.\n\nПриблизь любую розу — и ты увидишь, сколько любви хранится в каждом её лепестке.\n\nНавсегда твой."
+        "Живые цветы однажды увянут,\nно этот букет соткан из света и нежных слов для тебя.\n\nПриблизь любой цветок — и ты увидишь, сколько любви хранится в каждом его лепестке.\n\nНавсегда твой."
     };
 
-    // 16 authentic Russian endearments woven into the rose petals on close-up
     const WORD_LIST = [
       "Инесса",
       "люблю тебя",
@@ -396,18 +457,6 @@
       "Инесса ♥"
     ];
 
-    // Exact video bouquet dome: central hero rose + 6 buds blooming sequentially (00:04 -> 00:09)
-    const ROSES_SPEC = [
-      { x:  0.00, y: 0.34, z:  0.15, s: 0.44, tx: 0.44, ty:  0.00, tz:  0.00, delay: -0.9, hero: true },
-      { x: -0.35, y: 0.56, z:  0.01, s: 0.31, tx: 0.36, ty:  0.22, tz:  0.28, delay:  3.2, hero: false },
-      { x:  0.35, y: 0.56, z:  0.01, s: 0.31, tx: 0.36, ty: -0.22, tz: -0.28, delay:  4.0, hero: false },
-      { x: -0.45, y: 0.25, z:  0.10, s: 0.29, tx: 0.52, ty:  0.28, tz:  0.42, delay:  4.8, hero: false },
-      { x:  0.45, y: 0.25, z:  0.10, s: 0.29, tx: 0.52, ty: -0.28, tz: -0.42, delay:  5.6, hero: false },
-      { x:  0.00, y: 0.67, z: -0.10, s: 0.30, tx: 0.24, ty:  0.00, tz:  0.00, delay:  6.4, hero: false },
-      { x:  0.00, y: 0.04, z:  0.29, s: 0.28, tx: 0.68, ty:  0.00, tz:  0.00, delay:  7.2, hero: false }
-    ];
-
-    // Video-faithful luminous palettes
     const THEMES = {
       pink: {
         s0: [0.16, 0.012, 0.075],
@@ -415,10 +464,15 @@
         s2: [0.92, 0.195, 0.505],
         s3: [1.00, 0.490, 0.735],
         s4: [1.00, 0.865, 0.945],
+        daisyBase: [0.94, 0.85, 0.90],
+        daisyTip:  [1.00, 0.98, 1.00],
         bgIn:  [0.14, 0.018, 0.068],
         bgOut: [0.020, 0.004, 0.011],
         bloom: [1.00, 0.65, 0.84],
-        petal: ["#610b2e", "#a81d58", "#e84a8e"],
+        rosePetals:  ["#610b2e", "#a81d58", "#e84a8e"],
+        daisyPetals: ["#d9cad2", "#f5eaf0", "#fff4c2"],
+        wordFill: "rgba(255, 224, 238, 1)",
+        wordGold: "rgba(255, 240, 198, 1)",
         spark: "#ffd4e8",
         heart: "#ff4785"
       },
@@ -428,10 +482,15 @@
         s2: [0.88, 0.085, 0.165],
         s3: [1.00, 0.310, 0.365],
         s4: [1.00, 0.800, 0.820],
+        daisyBase: [0.98, 0.76, 0.80],
+        daisyTip:  [1.00, 0.96, 0.97],
         bgIn:  [0.13, 0.010, 0.018],
         bgOut: [0.020, 0.003, 0.005],
         bloom: [1.00, 0.54, 0.60],
-        petal: ["#540612", "#991024", "#e0314b"],
+        rosePetals:  ["#540612", "#991024", "#e0314b"],
+        daisyPetals: ["#f2c9d0", "#fff0f2", "#ffe6a3"],
+        wordFill: "rgba(255, 214, 220, 1)",
+        wordGold: "rgba(255, 236, 188, 1)",
         spark: "#ffc9d0",
         heart: "#ff2a48"
       },
@@ -441,16 +500,23 @@
         s2: [0.79, 0.74, 0.77],
         s3: [0.95, 0.91, 0.94],
         s4: [1.00, 0.99, 1.00],
+        daisyBase: [0.88, 0.86, 0.90],
+        daisyTip:  [1.00, 1.00, 1.00],
         bgIn:  [0.08, 0.068, 0.082],
         bgOut: [0.015, 0.012, 0.016],
         bloom: [0.98, 0.92, 0.96],
-        petal: ["#61555c", "#9c8d96", "#e6dbe2"],
+        rosePetals:  ["#61555c", "#9c8d96", "#e6dbe2"],
+        daisyPetals: ["#d8d4db", "#f7f5f8", "#fff0b8"],
+        wordFill: "rgba(255, 250, 253, 1)",
+        wordGold: "rgba(255, 242, 200, 1)",
         spark: "#ffffff",
         heart: "#ffd6ea"
       }
     };
 
     let currentTheme = "pink";
+    let currentBouquet = "roses";  // "roses" | "daisies" | "mixed"
+    let currentTextMode = "optical"; // "optical" | "morph"
 
     // =========================================================
     // WARM MUSIC BOX AUDIO ENGINE
@@ -540,7 +606,7 @@
       function chime(idx) {
         if (!isOn || !ctx) return;
         const scale = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0, 1046.5];
-        play(scale[idx % scale.length], 0.076, 2.4);
+        play(scale[idx % scale.length], 0.074, 2.3);
       }
 
       return { toggle, chime };
@@ -559,13 +625,6 @@
       depth: true,
       powerPreference: "high-performance"
     });
-
-    const anisoExt = gl && (
-      gl.getExtension("EXT_texture_filter_anisotropic") ||
-      gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic") ||
-      gl.getExtension("MOZ_EXT_texture_filter_anisotropic")
-    );
-    const maxAniso = anisoExt ? Math.min(8, gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1;
 
     let W = 0, H = 0, DPR = 1;
     let sceneFBO = null, bloomFBO_A = null, bloomFBO_B = null;
@@ -641,64 +700,6 @@
     window.addEventListener("resize", resize);
     resize();
 
-    // =========================================================
-    // 1024x1024 HIGH-DPI RUSSIAN WORD SPRITE ATLAS (2 cols x 8 rows)
-    // =========================================================
-    const wordAtlasTex = gl.createTexture();
-
-    function renderWordAtlas() {
-      const c = document.createElement("canvas");
-      c.width = 1024;
-      c.height = 1024;
-      const g = c.getContext("2d");
-      g.clearRect(0, 0, 1024, 1024);
-
-      const cellW = 512;
-      const cellH = 128;
-
-      g.fillStyle = "#ffffff";
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-
-      WORD_LIST.forEach((word, idx) => {
-        const col = idx % 2;
-        const row = Math.floor(idx / 2);
-        const cx = col * cellW + cellW * 0.5;
-        const cy = row * cellH + cellH * 0.54;
-
-        let fontPx = 68;
-        g.font = `italic 600 ${fontPx}px "Cormorant Garamond", Georgia, serif`;
-        const w = g.measureText(word).width;
-        if (w > 440) {
-          fontPx = Math.floor(fontPx * (440 / w));
-          g.font = `italic 600 ${fontPx}px "Cormorant Garamond", Georgia, serif`;
-        }
-
-        // Crisp dark outline halo inside alpha? No, keep pure crisp white alpha for luminous hologram ink
-        g.fillText(word, cx, cy);
-      });
-
-      gl.bindTexture(gl.TEXTURE_2D, wordAtlasTex);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      if (anisoExt) {
-        gl.texParameterf(gl.TEXTURE_2D, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, maxAniso);
-      }
-    }
-
-    renderWordAtlas();
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(renderWordAtlas);
-    }
-
-    // =========================================================
-    // SHADER COMPILER & ATTRIBUTE STATE TRACKER
-    // =========================================================
     function makeProgram(vsSrc, fsSrc) {
       const compile = (type, src) => {
         const s = gl.createShader(type);
@@ -734,16 +735,17 @@
     }
 
     // =========================================================
-    // PROGRAM 1: 75,000+ PURE VIDEO-STYLE POINT-CLOUD BOUQUET + 3D MORPH
-    // (ZERO solid 3D triangle meshes!)
+    // SHADER: MULTI-FLOWER POINT CLOUD + ZOOM-MORPH + "ИНЕССА" MORPH
+    // (8 vertex attributes = universally supported across all WebGL GPUs)
     // =========================================================
     const PARTICLE_VS = `
       attribute vec3 aPos;
       attribute vec3 aBudPos;
       attribute vec3 aMorphPos;
+      attribute vec3 aZoomMorphPos;
       attribute vec3 aNormal;
       attribute vec3 aColor;
-      attribute vec4 aMeta;   // x: delay, y: basePx, z: type(0=rose,1=leaf,2=gypso,3=bow,4=tulle), w: roseId
+      attribute vec4 aMeta;  // x: delay, y: basePx, z: type(0=rose,1=leaf,2=gypso,3=bow,4=tulle,5=daisyPetal,6=daisyCore,7=lavender), w: zoomRole(0 or 1)
       attribute float aSeed;
 
       uniform mat4 uMV;
@@ -753,21 +755,25 @@
       uniform float uViewportH;
       uniform float uDPR;
       uniform float uMorph;
-      uniform float uZoom;
+      uniform float uZoomMorph;
+      uniform float uOpticalZoom;
 
       uniform vec3 uS0;
       uniform vec3 uS1;
       uniform vec3 uS2;
       uniform vec3 uS3;
       uniform vec3 uS4;
+      uniform vec3 uDaisyBase;
+      uniform vec3 uDaisyTip;
 
       varying vec3 vColor;
       varying float vAlpha;
       varying float vType;
-      varying float vMorphAmt;
+      varying float vSoftParticle;
 
       void main() {
         float pType = aMeta.z;
+        float zoomRole = aMeta.w;
         float age = uTime - aMeta.x;
 
         if (age <= 0.0 && uMorph < 0.02) {
@@ -777,15 +783,30 @@
           return;
         }
 
-        // Video-faithful bud pop -> graceful outward unfurl
-        float openDur = (pType < 0.5) ? 1.55 : 0.90;
+        float isFlower = (pType < 0.5 || pType > 4.5) ? 1.0 : 0.0;
+        float openDur = (isFlower > 0.5) ? 1.45 : 0.85;
         float rawP = clamp(age / openDur, 0.0, 1.0);
-        float unfurl = 1.0 - pow(1.0 - clamp((rawP - 0.12) / 0.88, 0.0, 1.0), 3.0);
+        float unfurl = 1.0 - pow(1.0 - clamp((rawP - 0.10) / 0.90, 0.0, 1.0), 3.0);
         float bloomReveal = max(smoothstep(0.0, 0.14, rawP), uMorph);
 
         vec3 bPos = mix(aBudPos, aPos, max(unfurl, uMorph));
 
-        // 3D Helical Swirl Morph into "ИНЕССА" + "for my princessa ♥"
+        // 1) MODE 2 — ZOOM MORPH:
+        // Selected flower particles detach smoothly on pinch-zoom & flow into 3D Russian poem!
+        float zLocal = 0.0;
+        if (zoomRole > 0.5 && uZoomMorph > 0.001) {
+          float zStag = aSeed * 0.22;
+          float zRaw = clamp((uZoomMorph * 1.22) - zStag, 0.0, 1.0);
+          zLocal = zRaw * zRaw * (3.0 - 2.0 * zRaw);
+          vec3 zPos = mix(bPos, aZoomMorphPos, zLocal);
+          float zSwirl = sin(zLocal * 3.14159265);
+          zPos.x += cos(aSeed * 12.56 + zLocal * 3.14) * 0.055 * zSwirl;
+          zPos.y += sin(aSeed * 12.56 + zLocal * 3.14) * 0.055 * zSwirl;
+          zPos.z += 0.07 * zSwirl;
+          bPos = zPos;
+        }
+
+        // 2) FULL BOUQUET "ИНЕССА" STARDUST MORPH (Double-tap / inessa button)
         float stagger = aSeed * 0.24;
         float mLocal = clamp((uMorph * 1.24) - stagger, 0.0, 1.0);
         float mEase = mLocal * mLocal * (3.0 - 2.0 * mLocal);
@@ -801,7 +822,7 @@
           pos.y += swirl * (aSeed - 0.5) * 0.28;
         }
 
-        float waveAmp = mix(0.0032, 0.0062, mEase);
+        float waveAmp = mix(0.0032, 0.0058, max(mEase, zLocal * 0.6));
         pos.y += sin(uTime * 1.25 + aSeed * 6.2831 + pos.x * 2.0) * waveAmp;
 
         vec4 viewPos = uMV * vec4(pos, 1.0);
@@ -823,74 +844,99 @@
         float spec = pow(max(dot(N, normalize(Lkey + V)), 0.0), 20.0);
 
         vType = pType;
-        vMorphAmt = mEase;
+        vSoftParticle = max(mEase, zLocal);
         vec3 col = vec3(0.0);
         float alpha = bloomReveal;
-        float zoomWordMix = smoothstep(1.35, 2.25, uZoom) * (1.0 - mEase);
+
+        // Gentle backdrop softening while reading words (NEVER erases flower shape!)
+        float morphBgDim = (zoomRole < 0.5) ? (uZoomMorph * (1.0 - mEase)) : 0.0;
+        float optBgDim   = uOpticalZoom * (1.0 - mEase);
 
         if (pType < 0.5) {
-          // EXACT PAUL NYLANDER VIDEO ROSE SHADING:
-          // Deep plum crevice base -> vibrant hot-pink center spiral -> luminous pale-pink ruffled rims!
-          float tVal = aColor.x;      // 0 = deep base fold, 1 = ruffled petal edge
-          float coreF = aColor.y;     // 0 = outer petals, 1 = glowing inner heart spiral
+          // 0: PAUL NYLANDER LUMINOUS ROSE
+          float tVal = aColor.x;
+          float coreF = aColor.y;
           float ruffle = aColor.z;
-
           float tone = clamp(tVal * 0.84 + coreF * 0.24 + ruffle * 0.04, 0.0, 1.0);
+
           col = mix(uS0, uS1, smoothstep(0.02, 0.30, tone));
           col = mix(col, uS2, smoothstep(0.28, 0.60, tone));
           col = mix(col, uS3, smoothstep(0.58, 0.86, tone));
           col = mix(col, uS4, smoothstep(0.86, 0.99, tVal));
 
-          // Strong crevice occlusion gives every petal crisp dark separation (just like 00:00!)
           float ao = (0.24 + 0.76 * smoothstep(0.04, 0.66, tVal)) * (0.64 + 0.36 * (1.0 - coreF * 0.5));
           col *= (0.36 + 0.66 * diff) * ao;
-
-          // Bright coral-pink core & luminous pale-pink outer rim
           col += uS3 * coreF * smoothstep(0.30, 0.95, tVal) * 0.48;
           col += uS4 * (smoothstep(0.88, 1.0, tVal) * 0.40 + fresnel * 0.16 + rim * 0.12);
 
-          // As user zooms in to read the Russian words, interior dots softly dim into delicate stardust
-          // while petal edges & inner core stay luminous so the rose silhouette stays unmistakable!
-          float isContour = max(smoothstep(0.82, 0.97, tVal), coreF * 0.85);
-          float closeDim = mix(0.28, 0.82, isContour);
-          col *= mix(1.0, closeDim, zoomWordMix);
-
-          // Morph mode: luminous pink-to-pearl "ИНЕССА"
-          vec3 morphCol = mix(uS2, uS4, 0.45 + 0.45 * sin(aMorphPos.x * 3.8 + uTime * 1.4 + aSeed * 3.0));
-          col = mix(col, morphCol * 1.15, mEase);
+          // Keep rose contour clearly sculpted when reading words
+          float isContour = max(smoothstep(0.82, 0.97, tVal), coreF * 0.82);
+          col *= mix(1.0, mix(0.50, 0.92, isContour), optBgDim);
+          col *= mix(1.0, mix(0.42, 0.74, isContour), morphBgDim);
         } else if (pType < 1.5) {
-          // LUSH DARK FOREST & EMERALD GREEN FAN LEAVES
+          // 1: EMERALD LEAVES & STEMS
           col = aColor * (0.38 + 0.68 * diff) + vec3(0.16, 0.42, 0.24) * (spec * 0.28 + fresnel * 0.18);
-          col *= mix(1.0, 0.55, zoomWordMix);
+          col *= mix(1.0, 0.58, max(optBgDim, morphBgDim));
           col = mix(col, uS3 * 0.72, mEase);
           alpha *= mix(1.0, 0.30 + 0.24 * sin(uTime * 2.5 + aSeed * 12.0), mEase);
         } else if (pType < 2.5) {
-          // STARRY WHITE BABY'S BREATH HALO
+          // 2: STARRY WHITE BABY'S BREATH
           float tw = 0.68 + 0.32 * sin(uTime * 3.2 + aSeed * 18.0);
           col = aColor * (0.90 + 0.28 * tw);
           alpha *= mix(tw, tw * 0.72, mEase);
         } else if (pType < 3.5) {
-          // BRIGHT DENSE SILVER-WHITE BOW & FLOWING TAILS
+          // 3: SILVER SATIN BOW & TAILS
           float satin = 0.52 + 0.45 * diff + 0.42 * spec + 0.25 * fresnel;
           col = aColor * satin;
           vec3 subCol = vec3(1.0, 0.95, 0.98) * (0.96 + 0.12 * sin(uTime * 2.0 + aSeed * 6.0));
           col = mix(col, subCol, mEase);
-        } else {
-          // FINE DIAMOND-MESH SILVER CONICAL TULLE
+        } else if (pType < 4.5) {
+          // 4: SILVER DIAMOND-MESH TULLE
           col = aColor * (0.48 + 0.42 * fresnel + 0.25 * diff);
           alpha *= mix(0.62, 0.20, mEase);
+        } else if (pType < 5.5) {
+          // 5: DAISY SLENDER LUMINOUS RAY PETALS
+          float u = aColor.x; // 0 = near golden center, 1 = delicate petal tip
+          float edgeF = aColor.y;
+          vec3 dCol = mix(uDaisyBase, uDaisyTip, smoothstep(0.10, 0.85, u));
+          // Warm golden reflection right near the pollen center
+          dCol = mix(vec3(1.0, 0.86, 0.45), dCol, smoothstep(0.0, 0.28, u));
+          col = dCol * (0.42 + 0.60 * diff) + uDaisyTip * (edgeF * 0.22 + fresnel * 0.16);
+          col *= mix(1.0, mix(0.56, 0.88, edgeF), optBgDim);
+          col *= mix(1.0, 0.48, morphBgDim);
+        } else if (pType < 6.5) {
+          // 6: DAISY GOLDEN FIBONACCI PHYLLOTAXIS HEART
+          col = aColor * (0.50 + 0.58 * diff) + vec3(1.0, 0.92, 0.52) * (spec * 0.30 + fresnel * 0.22);
+          col *= mix(1.0, 0.78, optBgDim);
+          col *= mix(1.0, 0.55, morphBgDim);
+        } else {
+          // 7: LAVENDER / WILDFLOWER LUMINOUS FLORETS
+          col = aColor * (0.48 + 0.58 * diff) + vec3(0.95, 0.85, 1.0) * (fresnel * 0.28 + rim * 0.18);
+          col *= mix(1.0, 0.65, max(optBgDim, morphBgDim));
+        }
+
+        // Glow bright & pearl-crisp when particles form either the Zoom-Morph poem or giant "ИНЕССА"
+        if (zLocal > 0.01) {
+          vec3 poemTint = mix(uS3, vec3(1.0, 0.96, 0.99), 0.55 + 0.35 * sin(aZoomMorphPos.x * 4.5 + uTime * 1.4));
+          col = mix(col, poemTint * 1.22, zLocal);
+          alpha = mix(alpha, 1.0, zLocal);
+        }
+        if (isFlower > 0.5 && mEase > 0.01) {
+          vec3 morphCol = mix(uS2, uS4, 0.45 + 0.45 * sin(aMorphPos.x * 3.8 + uTime * 1.4 + aSeed * 3.0));
+          col = mix(col, morphCol * 1.16, mEase);
+          alpha = mix(alpha, 1.0, mEase);
         }
 
         vColor = col;
         vAlpha = alpha;
 
-        // Sub-linear pinpoint bead sizing: dense glowing rose from afar, delicate diamond-dust up close
-        // (NEVER inflates into coarse polka dots!)
-        float zoomBoost = pow(clamp(pxPerUnit / 320.0, 0.65, 3.0), 0.22);
-        float closeShrink = (pType < 0.5) ? mix(1.0, 0.72, zoomWordMix) : 1.0;
-        float beadPx = aMeta.y * zoomBoost * closeShrink * uDPR;
-        float morphPx = (pType < 0.5 ? 2.20 : (pType > 2.5 && pType < 3.5 ? 1.48 : 1.60)) * uDPR;
-        gl_PointSize = clamp(mix(beadPx, morphPx, mEase), 1.25 * uDPR, 3.2 * uDPR);
+        float zoomBoost = pow(clamp(pxPerUnit / 320.0, 0.65, 3.0), 0.20);
+        float beadPx = aMeta.y * zoomBoost * uDPR;
+        float zWordPx = 1.85 * uDPR;
+        float mWordPx = (isFlower > 0.5 ? 2.20 : (pType > 2.5 && pType < 3.5 ? 1.48 : 1.60)) * uDPR;
+        float sz = mix(beadPx, zWordPx, zLocal);
+        sz = mix(sz, mWordPx, mEase);
+        gl_PointSize = clamp(sz, 1.25 * uDPR, 3.15 * uDPR);
       }
     `;
 
@@ -904,7 +950,7 @@
       varying vec3 vColor;
       varying float vAlpha;
       varying float vType;
-      varying float vMorphAmt;
+      varying float vSoftParticle;
 
       void main() {
         if (vAlpha <= 0.02) discard;
@@ -917,105 +963,8 @@
         float glint = exp(-d * d * 13.0) * 0.22;
         float a = disc * vAlpha;
 
-        if (vType < 3.5 && vMorphAmt < 0.25 && a < 0.30) discard;
+        if (vType != 4.0 && vType != 2.0 && vSoftParticle < 0.25 && a < 0.30) discard;
         gl_FragColor = vec4(vColor * (0.94 + glint), a);
-      }
-    `;
-
-    // =========================================================
-    // PROGRAM 2: 3D-SPACED CAMERA-FACING RUSSIAN WORD SPRITES
-    // (Always upright, left-to-right, front-hemisphere only, zero overlap!)
-    // =========================================================
-    const WORD_VS = `
-      attribute vec3 aCenter;
-      attribute vec3 aBudCenter;
-      attribute vec3 aRoseCenter;
-      attribute vec2 aCorner;
-      attribute vec2 aUV;
-      attribute vec4 aMeta; // x: delay, y: wordW, z: shadeT, w: roseScale
-
-      uniform mat4 uMV;
-      uniform mat4 uProj;
-      uniform float uTime;
-      uniform float uZoom;
-      uniform float uMorph;
-      uniform float uCamDist;
-
-      varying vec2 vUV;
-      varying float vAlpha;
-      varying float vShade;
-
-      void main() {
-        // Words bloom in smoothly as user zooms closer (pure video dots at far zoom=1.0)
-        float zoomReveal = smoothstep(1.26, 2.08, uZoom);
-        float morphHide  = 1.0 - smoothstep(0.0, 0.24, uMorph);
-        float age = uTime - aMeta.x;
-        float rawP = clamp(age / 1.55, 0.0, 1.0);
-        float unfurl = 1.0 - pow(1.0 - clamp((rawP - 0.12) / 0.88, 0.0, 1.0), 3.0);
-
-        if (zoomReveal <= 0.01 || morphHide <= 0.01 || rawP <= 0.05) {
-          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-          vAlpha = 0.0;
-          vUV = aUV;
-          vShade = 0.5;
-          return;
-        }
-
-        vec3 pos = mix(aBudCenter, aCenter, unfurl);
-        pos.y += sin(uTime * 1.25 + pos.x * 2.0) * 0.0032;
-
-        vec3 viewC = (uMV * vec4(pos, 1.0)).xyz;
-        vec3 viewR = (uMV * vec4(aRoseCenter, 1.0)).xyz;
-
-        // 1) Front-hemisphere filter: ONLY words on the front-facing petals of each rose appear!
-        // When you drag left/right, words rotating to the back smoothly fade out -> ZERO tangle!
-        vec3 rel = viewC - viewR;
-        float relLen = max(0.001, length(rel));
-        float facing = rel.z / relLen;
-        float hemiFade = smoothstep(-0.10, 0.30, facing);
-
-        // 2) Shallow depth-of-field: fades rear roses' words gently when zoomed into front rose
-        float distFromCam = -viewC.z;
-        float dofFade = smoothstep(uCamDist + 0.42, uCamDist - 0.12, distFromCam);
-
-        // Camera-facing horizontal billboard (4:1 aspect matching 512x128 atlas cell)
-        float halfW = aMeta.y * 0.5;
-        float halfH = aMeta.y * 0.125;
-        vec3 cornerView = viewC + vec3(aCorner.x * halfW, aCorner.y * halfH, 0.018);
-
-        gl_Position = uProj * vec4(cornerView, 1.0);
-        vUV = aUV;
-        vShade = aMeta.z;
-        vAlpha = zoomReveal * morphHide * smoothstep(0.1, 0.6, unfurl) * hemiFade * (0.28 + 0.72 * dofFade);
-      }
-    `;
-
-    const WORD_FS = `
-      #ifdef GL_FRAGMENT_PRECISION_HIGH
-        precision highp float;
-      #else
-        precision mediump float;
-      #endif
-
-      uniform sampler2D uWordAtlas;
-      uniform vec3 uS2;
-      uniform vec3 uS3;
-      uniform vec3 uS4;
-
-      varying vec2 vUV;
-      varying float vAlpha;
-      varying float vShade;
-
-      void main() {
-        if (vAlpha <= 0.02) discard;
-
-        float mask = texture2D(uWordAtlas, vUV).a;
-        float crisp = smoothstep(0.16, 0.70, mask);
-        if (crisp <= 0.02) discard;
-
-        // Luminous rose-to-pearl gradient matching the petal height
-        vec3 col = mix(uS3, uS4, 0.32 + 0.68 * vShade) * 1.12;
-        gl_FragColor = vec4(col, crisp * vAlpha);
       }
     `;
 
@@ -1099,7 +1048,6 @@
     `;
 
     const particleProg = makeProgram(PARTICLE_VS, PARTICLE_FS);
-    const wordProg     = makeProgram(WORD_VS, WORD_FS);
     const brightProg   = makeProgram(QUAD_VS, BRIGHT_FS);
     const blurProg     = makeProgram(QUAD_VS, BLUR_FS);
     const compProg     = makeProgram(QUAD_VS, COMP_FS);
@@ -1112,6 +1060,7 @@
       aPos: gl.getAttribLocation(particleProg, "aPos"),
       aBudPos: gl.getAttribLocation(particleProg, "aBudPos"),
       aMorphPos: gl.getAttribLocation(particleProg, "aMorphPos"),
+      aZoomMorphPos: gl.getAttribLocation(particleProg, "aZoomMorphPos"),
       aNormal: gl.getAttribLocation(particleProg, "aNormal"),
       aColor: gl.getAttribLocation(particleProg, "aColor"),
       aMeta: gl.getAttribLocation(particleProg, "aMeta"),
@@ -1123,514 +1072,21 @@
       uViewportH: gl.getUniformLocation(particleProg, "uViewportH"),
       uDPR: gl.getUniformLocation(particleProg, "uDPR"),
       uMorph: gl.getUniformLocation(particleProg, "uMorph"),
-      uZoom: gl.getUniformLocation(particleProg, "uZoom"),
+      uZoomMorph: gl.getUniformLocation(particleProg, "uZoomMorph"),
+      uOpticalZoom: gl.getUniformLocation(particleProg, "uOpticalZoom"),
       uS0: gl.getUniformLocation(particleProg, "uS0"),
       uS1: gl.getUniformLocation(particleProg, "uS1"),
       uS2: gl.getUniformLocation(particleProg, "uS2"),
       uS3: gl.getUniformLocation(particleProg, "uS3"),
-      uS4: gl.getUniformLocation(particleProg, "uS4")
-    };
-
-    const wLoc = {
-      aCenter: gl.getAttribLocation(wordProg, "aCenter"),
-      aBudCenter: gl.getAttribLocation(wordProg, "aBudCenter"),
-      aRoseCenter: gl.getAttribLocation(wordProg, "aRoseCenter"),
-      aCorner: gl.getAttribLocation(wordProg, "aCorner"),
-      aUV: gl.getAttribLocation(wordProg, "aUV"),
-      aMeta: gl.getAttribLocation(wordProg, "aMeta"),
-      uMV: gl.getUniformLocation(wordProg, "uMV"),
-      uProj: gl.getUniformLocation(wordProg, "uProj"),
-      uTime: gl.getUniformLocation(wordProg, "uTime"),
-      uZoom: gl.getUniformLocation(wordProg, "uZoom"),
-      uMorph: gl.getUniformLocation(wordProg, "uMorph"),
-      uCamDist: gl.getUniformLocation(wordProg, "uCamDist"),
-      uWordAtlas: gl.getUniformLocation(wordProg, "uWordAtlas"),
-      uS2: gl.getUniformLocation(wordProg, "uS2"),
-      uS3: gl.getUniformLocation(wordProg, "uS3"),
-      uS4: gl.getUniformLocation(wordProg, "uS4")
+      uS4: gl.getUniformLocation(particleProg, "uS4"),
+      uDaisyBase: gl.getUniformLocation(particleProg, "uDaisyBase"),
+      uDaisyTip: gl.getUniformLocation(particleProg, "uDaisyTip")
     };
 
     // =========================================================
-    // PURE POINT-CLOUD PAUL NYLANDER ROSE + 3D WORD MOSAIC BUILDER
+    // TEXT SAMPLERS (GIANT "ИНЕССА" + ZOOM-MORPH POEM)
     // =========================================================
-    function makeBatch() {
-      return { pos: [], bud: [], norm: [], col: [], meta: [], seed: [], count: 0 };
-    }
-
-    function makeWordMesh() {
-      return { center: [], bud: [], roseC: [], corner: [], uv: [], meta: [], idx: [], vCount: 0 };
-    }
-
-    function pushPt(b, x, y, z, bx, by, bz, nx, ny, nz, c0, c1, c2, delay, basePx, type, roseId) {
-      b.pos.push(x, y, z);
-      b.bud.push(bx, by, bz);
-      b.norm.push(nx, ny, nz);
-      b.col.push(c0, c1, c2);
-      b.meta.push(delay, basePx, type, roseId);
-      b.seed.push(Math.random());
-      b.count++;
-    }
-
-    function pushWordQuad(wm, x, y, z, bx, by, bz, rx, ry, rz, wordIdx, delay, wordW, shadeT, roseScale) {
-      const col = wordIdx % 2;
-      const row = Math.floor(wordIdx / 2);
-      const u0 = col * 0.5 + 0.008;
-      const u1 = (col + 1) * 0.5 - 0.008;
-      const v0 = row * 0.125 + 0.004;
-      const v1 = (row + 1) * 0.125 - 0.004;
-
-      const corners = [
-        [-1,  1, u0, v0],
-        [ 1,  1, u1, v0],
-        [ 1, -1, u1, v1],
-        [-1, -1, u0, v1]
-      ];
-      const base = wm.vCount;
-      for (let i = 0; i < 4; i++) {
-        wm.center.push(x, y, z);
-        wm.bud.push(bx, by, bz);
-        wm.roseC.push(rx, ry, rz);
-        wm.corner.push(corners[i][0], corners[i][1]);
-        wm.uv.push(corners[i][2], corners[i][3]);
-        wm.meta.push(delay, wordW, shadeT, roseScale);
-      }
-      wm.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
-      wm.vCount += 4;
-    }
-
-    function rotateXYZ(x, y, z, rx, ry, rz) {
-      let c = Math.cos(rx), s = Math.sin(rx);
-      let y1 = y * c - z * s;
-      let z1 = y * s + z * c;
-      c = Math.cos(rz); s = Math.sin(rz);
-      let x2 = x * c - y1 * s;
-      let y2 = x * s + y1 * c;
-      c = Math.cos(ry); s = Math.sin(ry);
-      let x3 = x2 * c + z1 * s;
-      let z3 = -x2 * s + z1 * c;
-      return [x3, y2, z3];
-    }
-
-    // Classic Paul Nylander 3D Parametric Rose (exact video DNA!)
-    function evalNylanderRose(t, theta) {
-      const petalFreq = 3.6;
-      const phi = (Math.PI * 0.5) * Math.exp(-theta / (8.0 * Math.PI));
-      const mod = ((petalFreq * theta) % (2.0 * Math.PI) + 2.0 * Math.PI) % (2.0 * Math.PI);
-      const a = 1.0 - mod / Math.PI;
-      const u = 1.0 - 0.5 * Math.pow(1.25 * a * a - 0.25, 2);
-
-      const yCurv = 1.95653 * t * t * Math.pow(1.27689 * t - 1.0, 2) * Math.sin(phi);
-      const r2 = u * (t * Math.sin(phi) + yCurv * Math.cos(phi));
-
-      return [
-        r2 * Math.sin(theta),
-        u * (t * Math.cos(phi) - yCurv * Math.sin(phi)) - 0.20,
-        r2 * Math.cos(theta)
-      ];
-    }
-
-    let globalWordCursor = 0;
-
-    function addVideoRoseAndWords(solidBatch, wordMesh, spec, roseIdx) {
-      const { x: cx, y: cy, z: cz, s: scale, tx, ty, tz, delay, hero } = spec;
-      const tSteps = hero ? 26 : 18;
-      const thetaSteps = hero ? 520 : 350;
-      const maxTheta = 15.0 * Math.PI;
-      const epsT = 0.005;
-      const epsTh = 0.010;
-
-      // 1) Dense, ordered Paul Nylander micro-dots (matches 00:00 frame!)
-      for (let ti = 1; ti <= tSteps; ti++) {
-        const t = 0.06 + (ti / tSteps) * 0.94;
-
-        for (let thi = 0; thi < thetaSteps; thi++) {
-          const fracTh = thi / (thetaSteps - 1);
-          const theta = fracTh * maxTheta;
-
-          const p0  = evalNylanderRose(t, theta);
-          const pt  = evalNylanderRose(Math.min(1.0, t + epsT), theta);
-          const pth = evalNylanderRose(t, theta + epsTh);
-
-          const dtx = pt[0]-p0[0], dty = pt[1]-p0[1], dtz = pt[2]-p0[2];
-          const dqx = pth[0]-p0[0], dqy = pth[1]-p0[1], dqz = pth[2]-p0[2];
-          let nx = dty*dqz - dtz*dqy;
-          let ny = dtz*dqx - dtx*dqz;
-          let nz = dtx*dqy - dty*dqx;
-          let nL = Math.hypot(nx, ny, nz);
-          if (nL < 1e-6) {
-            nx = p0[0]; ny = p0[1] + 0.35; nz = p0[2];
-            nL = Math.hypot(nx, ny, nz) || 1.0;
-          }
-          nx /= nL; ny /= nL; nz /= nL;
-          if (nx * p0[0] + ny * (p0[1] + 0.3) + nz * p0[2] < 0) {
-            nx = -nx; ny = -ny; nz = -nz;
-          }
-
-          const [ox, oy, oz] = rotateXYZ(p0[0]*scale, p0[1]*scale, p0[2]*scale, tx, ty, tz);
-          const [rnx, rny, rnz] = rotateXYZ(nx, ny, nz, tx, ty, tz);
-
-          // Tight closed bud position before blooming
-          const budR = 0.24;
-          const [bx, by, bz] = rotateXYZ(
-            p0[0]*scale*budR,
-            (p0[1]*0.55 - 0.10)*scale,
-            p0[2]*scale*budR,
-            tx, ty, tz
-          );
-
-          const coreF = Math.pow(fracTh, 1.55);
-          const ruffle = Math.sin(theta * 3.6) * 0.5 + 0.5;
-          const ptDelay = delay + (1.0 - fracTh) * 0.42 + t * 0.12;
-          const basePx = (hero ? 2.25 : 2.05) + (t > 0.88 ? 0.45 : 0.0);
-
-          pushPt(
-            solidBatch,
-            cx + ox, cy + oy, cz + oz,
-            cx + bx, cy + by, cz + bz,
-            rnx, rny, rnz,
-            t, coreF, ruffle,
-            ptDelay, basePx, 0.0, roseIdx
-          );
-        }
-      }
-
-      // 2) Strictly non-overlapping 3D Russian word sprites hugging the petal spiral!
-      const placed = [];
-      const scaleNorm = scale / 0.44;
-      const wordW = 0.118 * scaleNorm;
-      // Generous 3D elliptical exclusion zone guarantees ZERO overlapping words from any angle!
-      const sepX = 0.108 * scaleNorm;
-      const sepY = 0.044 * scaleNorm;
-      const sepZ = 0.072 * scaleNorm;
-
-      const tBands = hero ? [0.92, 0.72, 0.52] : [0.90, 0.66];
-      const thSamples = hero ? 190 : 130;
-
-      for (let bi = 0; bi < tBands.length; bi++) {
-        const t = tBands[bi];
-        for (let si = 0; si < thSamples; si++) {
-          const fracTh = si / (thSamples - 1);
-          // Skip extreme innermost tight spiral so core stays a clean glowing heart
-          if (fracTh > 0.82) continue;
-          const theta = fracTh * maxTheta + bi * 0.6;
-
-          const p0 = evalNylanderRose(t, theta);
-          const [ox, oy, oz] = rotateXYZ(p0[0]*scale, p0[1]*scale, p0[2]*scale, tx, ty, tz);
-          const wx = cx + ox, wy = cy + oy, wz = cz + oz;
-
-          // Check 3D elliptical minimum distance against all placed words on this rose
-          let overlaps = false;
-          for (let k = 0; k < placed.length; k++) {
-            const q = placed[k];
-            const dx = (wx - q[0]) / sepX;
-            const dy = (wy - q[1]) / sepY;
-            const dz = (wz - q[2]) / sepZ;
-            if (dx*dx + dy*dy + dz*dz < 1.0) {
-              overlaps = true;
-              break;
-            }
-          }
-          if (overlaps) continue;
-          placed.push([wx, wy, wz]);
-
-          const budR = 0.24;
-          const [bx, by, bz] = rotateXYZ(
-            p0[0]*scale*budR,
-            (p0[1]*0.55 - 0.10)*scale,
-            p0[2]*scale*budR,
-            tx, ty, tz
-          );
-
-          const wordIdx = globalWordCursor % WORD_LIST.length;
-          globalWordCursor++;
-          const ptDelay = delay + (1.0 - fracTh) * 0.42 + t * 0.12;
-          const wSize = wordW * (0.86 + 0.22 * t);
-
-          pushWordQuad(
-            wordMesh,
-            wx, wy, wz,
-            cx + bx, cy + by, cz + bz,
-            cx, cy, cz,
-            wordIdx, ptDelay, wSize, t, scale
-          );
-        }
-      }
-    }
-
-    // Strict 3D collision filter -> ZERO leaves ever poke through any rose or the silver bow!
-    function collidesWithRoseOrBow(x, y, z) {
-      for (let i = 0; i < ROSES_SPEC.length; i++) {
-        const r = ROSES_SPEC[i];
-        const dx = x - r.x, dy = y - r.y, dz = z - r.z;
-        const rad = r.s * 0.96;
-        if (dx*dx + dy*dy + dz*dz < rad*rad) return true;
-      }
-      if (y < -0.14 && y > -0.58 && z > 0.04 && Math.abs(x) < 0.39) return true;
-      return false;
-    }
-
-    // Lush conical emerald leaf fan + woody stems + starry white baby's breath (matches 00:02-00:10!)
-    function addBotanicalCollar(solidBatch, softBatch) {
-      const leafCount = 34;
-      for (let i = 0; i < leafCount; i++) {
-        const ang = (i / leafCount) * Math.PI * 2 + 0.08;
-        const ca = Math.cos(ang), sa = Math.sin(ang);
-        if (sa > 0.65 && Math.abs(ca) < 0.48) continue;
-
-        const tier = i % 3;
-        const frontMod = Math.max(0, sa);
-        const baseY = 0.02 + tier * 0.12 - frontMod * 0.07;
-        const baseR = 0.42 + (i % 2) * 0.09 + frontMod * 0.08;
-        const len = 0.36 + (i % 3) * 0.075;
-        const halfW = 0.11 + (i % 2) * 0.022;
-        const pitch = 0.28 + tier * 0.18 - frontMod * 0.14;
-        const lDelay = 0.4 + (i % 8) * 0.09;
-
-        const uS = 18, vS = 11;
-        for (let ui = 1; ui <= uS; ui++) {
-          const u = ui / uS;
-          const span = Math.pow(Math.sin(u * Math.PI), 0.70) * halfW * (1.0 - 0.14 * u);
-          for (let vi = 0; vi < vS; vi++) {
-            const v = (vi / (vS - 1)) * 2.0 - 1.0;
-            const along = u * len;
-            const across = v * span;
-            const arch = Math.sin(u * Math.PI) * 0.055 - u * u * 0.050;
-            const fold = Math.abs(v) * 0.020;
-
-            const r = baseR + along * Math.cos(pitch);
-            const y = baseY + along * Math.sin(pitch) + arch + fold;
-            const x = ca * r - sa * across;
-            const z = sa * r + ca * across;
-            if (collidesWithRoseOrBow(x, y, z)) continue;
-
-            const vein = 1.0 - Math.abs(v);
-            const isEdge = Math.abs(v) > 0.85 ? 0.11 : 0.0;
-            pushPt(
-              solidBatch,
-              x, y, z,
-              ca * 0.07, -0.34, sa * 0.07,
-              ca * 0.3, 0.88, sa * 0.3,
-              0.025 + u * 0.05 + isEdge * 0.35,
-              0.16 + u * 0.24 + vein * 0.10 + isEdge,
-              0.075 + u * 0.10 + isEdge * 0.25,
-              lDelay + u * 0.22, 2.0, 1.0, -1.0
-            );
-          }
-        }
-      }
-
-      // Woody green stems converging through bow waist
-      for (let s = 0; s < 18; s++) {
-        const a = (s / 18) * Math.PI * 2;
-        const ca = Math.cos(a), sa = Math.sin(a);
-        for (let j = 0; j < 64; j++) {
-          const t = j / 63;
-          const y = 0.08 - t * 1.04;
-          const rad = (y >= -0.34)
-            ? 0.038 + Math.pow((y + 0.34) / 0.42, 1.18) * 0.28
-            : 0.038 + ((-0.34 - y) / 0.62) * 0.14;
-          const x = ca * rad;
-          const z = sa * rad * 0.86 - 0.01;
-          if (collidesWithRoseOrBow(x, y, z)) continue;
-
-          pushPt(
-            solidBatch,
-            x, y, z,
-            0, -0.34, 0,
-            ca, 0.15, sa,
-            0.03, 0.18 + (1.0 - t) * 0.12, 0.08,
-            0.35 + t * 0.38, 1.9, 1.0, -1.0
-          );
-        }
-      }
-
-      // Airy starry white Baby's Breath halo arching around top of bouquet (matches 00:02-00:03!)
-      const sprays = 68;
-      for (let c = 0; c < sprays; c++) {
-        const ang = (c / sprays) * Math.PI * 2 + (c % 2) * 0.08;
-        const tier = c % 3;
-        const rad = 0.58 + tier * 0.12 + (Math.random() - 0.5) * 0.08;
-        const cy = 0.12 + ((c * 29) % 100) / 100 * 0.70;
-        const cx = Math.cos(ang) * rad;
-        const cz = Math.sin(ang) * rad * 0.84;
-
-        for (let k = 0; k < 16; k++) {
-          const px = cx + (Math.random() - 0.5) * 0.095;
-          const py = cy + (Math.random() - 0.5) * 0.095;
-          const pz = cz + (Math.random() - 0.5) * 0.095;
-          if (collidesWithRoseOrBow(px, py, pz)) continue;
-
-          pushPt(
-            softBatch,
-            px, py, pz,
-            cx * 0.25, -0.18, cz * 0.25,
-            Math.cos(ang), 0.5, Math.sin(ang),
-            0.98, 0.94, 0.96,
-            0.7 + Math.random() * 1.1, 1.95 + Math.random() * 0.55, 2.0, -1.0
-          );
-        }
-      }
-    }
-
-    // Bright glistening silver-white satin bow + flowing tails (matches 00:02-00:14!)
-    function addSilverBow(solidBatch) {
-      const bowY = -0.34;
-      const bowZ = 0.125;
-
-      for (let r = 0; r < 11; r++) {
-        const y = bowY + (r - 5) * 0.008;
-        for (let i = 0; i < 84; i++) {
-          const a = (i / 84) * Math.PI * 2;
-          const rad = 0.106 + Math.abs(r - 5) * 0.0013;
-          pushPt(
-            solidBatch,
-            Math.cos(a) * rad, y, Math.sin(a) * rad * 0.94,
-            0, bowY, 0,
-            Math.cos(a), 0, Math.sin(a),
-            0.90, 0.87, 0.90,
-            0.60, 1.9, 3.0, -1.0
-          );
-        }
-      }
-
-      for (let ui = 0; ui < 14; ui++) {
-        const u = ui / 13;
-        for (let vi = 0; vi < 14; vi++) {
-          const v = (vi / 13) * 2.0 - 1.0;
-          pushPt(
-            solidBatch,
-            v * 0.045, bowY + (u - 0.5) * 0.090, bowZ + 0.018 + Math.cos(v * 1.4) * Math.sin(u * Math.PI) * 0.032,
-            0, bowY, bowZ,
-            v * 0.4, (u - 0.5) * 0.4, 0.88,
-            0.96, 0.93, 0.96,
-            0.65, 1.95, 3.0, -1.0
-          );
-        }
-      }
-
-      const loops = [
-        { side: -1, rx: 0.32, ry: 0.118, tilt: -0.22, wMax: 0.060, zOff: 0.010 },
-        { side:  1, rx: 0.32, ry: 0.118, tilt:  0.22, wMax: 0.060, zOff: 0.010 },
-        { side: -1, rx: 0.22, ry: 0.080, tilt: -0.38, wMax: 0.042, zOff: 0.032 },
-        { side:  1, rx: 0.22, ry: 0.080, tilt:  0.38, wMax: 0.042, zOff: 0.032 }
-      ];
-
-      loops.forEach(lp => {
-        const ct = Math.cos(lp.tilt), st = Math.sin(lp.tilt);
-        const steps = 100, bands = 11;
-        for (let i = 0; i < steps; i++) {
-          const t = (i / steps) * Math.PI * 2.0;
-          const env = 0.5 - 0.5 * Math.cos(t);
-          const lx = lp.side * env * lp.rx;
-          const ly = Math.sin(t) * lp.ry * Math.pow(env, 0.62);
-          const lz = Math.sin(env * Math.PI) * 0.066 + lp.zOff;
-          const rx = lx * ct - ly * st;
-          const ry = lx * st + ly * ct;
-          const halfW = 0.012 + env * lp.wMax;
-
-          for (let b = 0; b < bands; b++) {
-            const wf = (b / (bands - 1)) * 2.0 - 1.0;
-            const sheen = 0.80 + (1.0 - Math.abs(wf) * 0.34) * 0.22;
-            pushPt(
-              solidBatch,
-              rx, bowY + ry + wf * halfW * 0.64, bowZ + lz + wf * halfW * 0.74,
-              0, bowY, bowZ,
-              lp.side * 0.25, Math.sin(t) * 0.5 + wf * 0.35, 0.86,
-              sheen, sheen * 0.97, sheen,
-              0.70 + env * 0.35, 1.9, 3.0, -1.0
-            );
-          }
-        }
-      });
-
-      [-1, 1].forEach(side => {
-        const lenSteps = 128, wSteps = 11;
-        for (let i = 0; i < lenSteps; i++) {
-          const u = i / (lenSteps - 1);
-          const cx = side * (0.026 + u * 0.168 + Math.sin(u * 4.2) * 0.024);
-          const cy = bowY - 0.015 - u * 0.66;
-          const cz = bowZ + 0.016 + u * 0.115 + Math.sin(u * 3.0) * 0.026;
-          const halfW = 0.028 + u * 0.018;
-
-          for (let w = 0; w < wSteps; w++) {
-            const wf = (w / (wSteps - 1)) * 2.0 - 1.0;
-            const vCut = Math.pow(u, 6.0) * 0.04 * (1.0 - Math.abs(wf));
-            const sheen = 0.76 + (1.0 - Math.abs(wf) * 0.28) * 0.24;
-            pushPt(
-              solidBatch,
-              cx + wf * halfW, cy + vCut, cz + (1.0 - wf * wf) * 0.008,
-              0, bowY, bowZ,
-              side * 0.2 + wf * 0.2, Math.cos(u * 3.0) * 0.25, 0.94,
-              sheen, sheen * 0.97, sheen,
-              0.85 + u * 0.45, 1.85, 3.0, -1.0
-            );
-          }
-        }
-      });
-    }
-
-    // Symmetrical fine diamond-mesh silver tulle skirt & back veil
-    function addDiamondTulle(softBatch) {
-      const waistY = -0.34;
-      const waistR = 0.104;
-
-      const lowerRings = 48, lowerCols = 80;
-      for (let ri = 0; ri < lowerRings; ri++) {
-        const k = ri / (lowerRings - 1);
-        const y = waistY - k * 0.68;
-        const r = waistR + Math.pow(k, 1.04) * 0.25;
-        for (let ci = 0; ci < lowerCols; ci++) {
-          const ang = (ci / lowerCols) * Math.PI * 2 + (ri % 2) * (Math.PI / lowerCols);
-          const pleat = 1.0 + Math.sin(ang * 12.0) * (0.045 * k);
-          const hem = k > 0.93 ? 0.22 : 0.0;
-          const lum = 0.56 + (Math.sin(ang * 12.0) * 0.5 + 0.5) * 0.22 + hem;
-          pushPt(
-            softBatch,
-            Math.cos(ang) * r * pleat, y, Math.sin(ang) * r * pleat * 0.90,
-            0, waistY, 0,
-            Math.cos(ang), -0.15, Math.sin(ang),
-            lum, lum * 0.96, lum,
-            0.50 + k * 0.45, 1.48 + hem * 1.4, 4.0, -1.0
-          );
-        }
-      }
-
-      const upperRings = 34, upperCols = 66;
-      for (let ri = 1; ri < upperRings; ri++) {
-        const k = ri / (upperRings - 1);
-        const y = waistY + k * 1.12;
-        const r = waistR + Math.pow(k, 0.85) * 0.65;
-        for (let ci = 0; ci < upperCols; ci++) {
-          const ang = (ci / upperCols) * Math.PI * 2 + (ri % 2) * (Math.PI / upperCols);
-          const front = Math.sin(ang);
-          if (k > 0.25 && front > 0.05) continue;
-          const pleat = 1.0 + Math.sin(ang * 10.0) * (0.05 * k);
-          const lum = 0.42 + (Math.sin(ang * 10.0) * 0.5 + 0.5) * 0.18;
-          pushPt(
-            softBatch,
-            Math.cos(ang) * r * pleat, y, Math.sin(ang) * r * pleat * 0.86,
-            0, waistY, 0,
-            Math.cos(ang), 0.18, Math.sin(ang),
-            lum, lum * 0.95, lum,
-            0.50 + k * 0.45, 1.38, 4.0, -1.0
-          );
-        }
-      }
-    }
-
-    const solidBatch = makeBatch();
-    const softBatch  = makeBatch();
-    const wordMesh   = makeWordMesh();
-
-    ROSES_SPEC.forEach((spec, idx) => addVideoRoseAndWords(solidBatch, wordMesh, spec, idx));
-    addBotanicalCollar(solidBatch, softBatch);
-    addSilverBow(solidBatch);
-    addDiamondTulle(softBatch);
-
-    // =========================================================
-    // 3D "ИНЕССА" + "for my princessa ♥" STARDUST MORPH SAMPLER
-    // =========================================================
-    function sampleTextTargets(text, fontSpec, yOffset, worldW, worldH, trackingPx) {
+    function sampleSingleLineText(text, fontSpec, yOffset, worldW, worldH, trackingPx) {
       const c = document.createElement("canvas");
       c.width = 1024;
       c.height = 260;
@@ -1659,10 +1115,7 @@
       for (let y = 0; y < c.height; y += 2) {
         for (let x = 0; x < c.width; x += 2) {
           if (img[(y * c.width + x) * 4 + 3] > 110) {
-            pts.push([
-              (x / c.width - 0.5) * worldW,
-              (0.5 - y / c.height) * worldH + yOffset
-            ]);
+            pts.push([(x / c.width - 0.5) * worldW, (0.5 - y / c.height) * worldH + yOffset]);
           }
         }
       }
@@ -1673,34 +1126,656 @@
       return pts;
     }
 
-    function buildMorphArray(batch, mainPts, subPts) {
-      const out = new Float32Array(batch.count * 3);
-      let mIdx = 0, sIdx = 0;
+    function sampleZoomPoemTargets() {
+      const c = document.createElement("canvas");
+      c.width = 1024;
+      c.height = 768;
+      const g = c.getContext("2d");
+      g.clearRect(0, 0, c.width, c.height);
+      g.fillStyle = "#ffffff";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+
+      const lines = CONFIG.zoomPoem;
+      const ys = [110, 224, 340, 456, 568, 676];
+      const sizes = [86, 60, 64, 58, 62, 56];
+
+      for (let i = 0; i < lines.length; i++) {
+        g.font = `italic 600 ${sizes[i]}px "Cormorant Garamond", Georgia, serif`;
+        g.fillText(lines[i], 512, ys[i]);
+      }
+
+      const img = g.getImageData(0, 0, c.width, c.height).data;
+      const pts = [];
+      for (let y = 0; y < c.height; y += 3) {
+        for (let x = 0; x < c.width; x += 3) {
+          if (img[(y * c.width + x) * 4 + 3] > 100) {
+            const wx = (x / c.width - 0.5) * 1.06;
+            const wy = (0.5 - y / c.height) * 0.78 + 0.34;
+            // Subtle 3D cylindrical curve floating gently in front of the flower dome
+            const wz = 0.28 + Math.cos(wx * 1.8) * 0.14;
+            pts.push([wx, wy, wz]);
+          }
+        }
+      }
+      for (let i = pts.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = pts[i]; pts[i] = pts[j]; pts[j] = tmp;
+      }
+      return pts;
+    }
+
+    let cachedTextTargets = null;
+    function refreshTextTargets() {
+      cachedTextTargets = {
+        mainPts: sampleSingleLineText(
+          CONFIG.morphMain,
+          'italic 500 174px "Cormorant Garamond", Georgia, serif',
+          0.12, 1.92, 0.54, 4
+        ),
+        subPts: sampleSingleLineText(
+          CONFIG.morphSub,
+          '300 46px "JetBrains Mono", Menlo, sans-serif',
+          -0.26, 1.64, 0.36, 8
+        ),
+        poemPts: sampleZoomPoemTargets()
+      };
+    }
+    refreshTextTargets();
+
+    // =========================================================
+    // BOTANICAL GENERATORS (ROSES, DAISIES, LAVENDER, MIXED)
+    // =========================================================
+    function makeBatch() {
+      return { pos: [], bud: [], norm: [], col: [], meta: [], seed: [], count: 0 };
+    }
+
+    function pushPt(b, x, y, z, bx, by, bz, nx, ny, nz, c0, c1, c2, delay, basePx, type, zoomRole) {
+      b.pos.push(x, y, z);
+      b.bud.push(bx, by, bz);
+      b.norm.push(nx, ny, nz);
+      b.col.push(c0, c1, c2);
+      b.meta.push(delay, basePx, type, zoomRole);
+      b.seed.push(Math.random());
+      b.count++;
+    }
+
+    function rotateXYZ(x, y, z, rx, ry, rz) {
+      let c = Math.cos(rx), s = Math.sin(rx);
+      let y1 = y * c - z * s;
+      let z1 = y * s + z * c;
+      c = Math.cos(rz); s = Math.sin(rz);
+      let x2 = x * c - y1 * s;
+      let y2 = x * s + y1 * c;
+      c = Math.cos(ry); s = Math.sin(ry);
+      let x3 = x2 * c + z1 * s;
+      let z3 = -x2 * s + z1 * c;
+      return [x3, y2, z3];
+    }
+
+    function evalNylanderRose(t, theta) {
+      const petalFreq = 3.6;
+      const phi = (Math.PI * 0.5) * Math.exp(-theta / (8.0 * Math.PI));
+      const mod = ((petalFreq * theta) % (2.0 * Math.PI) + 2.0 * Math.PI) % (2.0 * Math.PI);
+      const a = 1.0 - mod / Math.PI;
+      const u = 1.0 - 0.5 * Math.pow(1.25 * a * a - 0.25, 2);
+
+      const yCurv = 1.95653 * t * t * Math.pow(1.27689 * t - 1.0, 2) * Math.sin(phi);
+      const r2 = u * (t * Math.sin(phi) + yCurv * Math.cos(phi));
+
+      return [
+        r2 * Math.sin(theta),
+        u * (t * Math.cos(phi) - yCurv * Math.sin(phi)) - 0.20,
+        r2 * Math.cos(theta)
+      ];
+    }
+
+    function addRose(solidBatch, anchors, spec, wordCursorObj, collisionSpheres) {
+      const { x: cx, y: cy, z: cz, s: scale, tx, ty, tz, delay, hero } = spec;
+      collisionSpheres.push({ x: cx, y: cy, z: cz, r: scale * 0.95 });
+
+      const tSteps = hero ? 24 : 16;
+      const thetaSteps = hero ? 440 : 290;
+      const maxTheta = 15.0 * Math.PI;
+      const epsT = 0.005, epsTh = 0.010;
+      let ptIdx = 0;
+
+      for (let ti = 1; ti <= tSteps; ti++) {
+        const t = 0.06 + (ti / tSteps) * 0.94;
+        for (let thi = 0; thi < thetaSteps; thi++) {
+          const fracTh = thi / (thetaSteps - 1);
+          const theta = fracTh * maxTheta;
+
+          const p0  = evalNylanderRose(t, theta);
+          const pt  = evalNylanderRose(Math.min(1.0, t + epsT), theta);
+          const pth = evalNylanderRose(t, theta + epsTh);
+
+          const dtx = pt[0]-p0[0], dty = pt[1]-p0[1], dtz = pt[2]-p0[2];
+          const dqx = pth[0]-p0[0], dqy = pth[1]-p0[1], dqz = pth[2]-p0[2];
+          let nx = dty*dqz - dtz*dqy, ny = dtz*dqx - dtx*dqz, nz = dtx*dqy - dty*dqx;
+          let nL = Math.hypot(nx, ny, nz);
+          if (nL < 1e-6) { nx = p0[0]; ny = p0[1] + 0.35; nz = p0[2]; nL = Math.hypot(nx, ny, nz) || 1.0; }
+          nx /= nL; ny /= nL; nz /= nL;
+          if (nx * p0[0] + ny * (p0[1] + 0.3) + nz * p0[2] < 0) { nx = -nx; ny = -ny; nz = -nz; }
+
+          const [ox, oy, oz] = rotateXYZ(p0[0]*scale, p0[1]*scale, p0[2]*scale, tx, ty, tz);
+          const [rnx, rny, rnz] = rotateXYZ(nx, ny, nz, tx, ty, tz);
+
+          const budR = 0.24;
+          const [bx, by, bz] = rotateXYZ(p0[0]*scale*budR, (p0[1]*0.55 - 0.10)*scale, p0[2]*scale*budR, tx, ty, tz);
+
+          const coreF = Math.pow(fracTh, 1.55);
+          const ruffle = Math.sin(theta * 3.6) * 0.5 + 0.5;
+          const ptDelay = delay + (1.0 - fracTh) * 0.42 + t * 0.12;
+          const basePx = (hero ? 2.25 : 2.05) + (t > 0.88 ? 0.45 : 0.0);
+          const zoomRole = (ptIdx++ % 5 < 2) ? 1.0 : 0.0;
+
+          pushPt(
+            solidBatch,
+            cx + ox, cy + oy, cz + oz,
+            cx + bx, cy + by, cz + bz,
+            rnx, rny, rnz,
+            t, coreF, ruffle,
+            ptDelay, basePx, 0.0, zoomRole
+          );
+        }
+      }
+
+      // Place well-spaced 3D Optical Micro-Word anchors directly along curled outer petals
+      const anchorCount = hero ? 18 : 10;
+      for (let i = 0; i < anchorCount; i++) {
+        const f = i / anchorCount;
+        const theta = f * maxTheta * 0.72 + (hero ? 0.4 : 1.1);
+        const t = 0.64 + (i % 3) * 0.13;
+        const p0 = evalNylanderRose(t, theta);
+        const [ox, oy, oz] = rotateXYZ(p0[0]*scale, p0[1]*scale, p0[2]*scale, tx, ty, tz);
+        const budR = 0.24;
+        const [bx, by, bz] = rotateXYZ(p0[0]*scale*budR, (p0[1]*0.55 - 0.10)*scale, p0[2]*scale*budR, tx, ty, tz);
+
+        anchors.push({
+          x: cx + ox, y: cy + oy, z: cz + oz,
+          bx: cx + bx, by: cy + by, bz: cz + bz,
+          fx: cx, fy: cy, fz: cz,
+          text: WORD_LIST[wordCursorObj.i++ % WORD_LIST.length],
+          delay: delay + 0.35,
+          isGold: false,
+          scaleHint: 0.92 + (hero ? 0.14 : 0.0),
+          alpha: 0
+        });
+      }
+    }
+
+    function addDaisy(solidBatch, anchors, spec, wordCursorObj, collisionSpheres) {
+      const { x: cx, y: cy, z: cz, s: scale, tx, ty, tz, delay, hero } = spec;
+      collisionSpheres.push({ x: cx, y: cy, z: cz, r: scale * 0.88 });
+
+      const goldenAngle = 2.39996323;
+      const diskPts = hero ? 1150 : 820;
+      const diskR = 0.275 * scale;
+      let ptIdx = 0;
+
+      // 1) Domed Golden-Amber Fibonacci Phyllotaxis Center Disk
+      for (let i = 0; i < diskPts; i++) {
+        const frac = (i + 0.5) / diskPts;
+        const rf = Math.sqrt(frac);
+        const r = diskR * rf;
+        const ang = i * goldenAngle;
+        const ly = Math.cos(rf * Math.PI * 0.50) * 0.115 * scale;
+        const lx = Math.cos(ang) * r;
+        const lz = Math.sin(ang) * r;
+
+        const [ox, oy, oz] = rotateXYZ(lx, ly, lz, tx, ty, tz);
+        const [bx, by, bz] = rotateXYZ(lx * 0.35, ly * 0.45 - 0.05 * scale, lz * 0.35, tx, ty, tz);
+        const [rnx, rny, rnz] = rotateXYZ(Math.cos(ang) * rf * 0.7, Math.cos(rf * 1.2) + 0.3, Math.sin(ang) * rf * 0.7, tx, ty, tz);
+        const nL = Math.hypot(rnx, rny, rnz) || 1.0;
+
+        // Warm honey-amber heart -> sunflower gold -> luminous pollen edge
+        const cR = 0.54 + rf * 0.46;
+        const cG = 0.20 + Math.pow(rf, 0.75) * 0.68;
+        const cB = 0.02 + Math.pow(rf, 2.2) * 0.42;
+        const zoomRole = (ptIdx++ % 5 < 2) ? 1.0 : 0.0;
+
+        pushPt(
+          solidBatch,
+          cx + ox, cy + oy, cz + oz,
+          cx + bx, cy + by, cz + bz,
+          rnx / nL, rny / nL, rnz / nL,
+          cR, cG, cB,
+          delay + rf * 0.24, 2.25, 6.0, zoomRole
+        );
+      }
+
+      // 2) Two Staggered Whorls of Slender Curved Daisy Ray Petals (34-38 petals)
+      const whorls = [
+        { count: hero ? 20 : 18, len: 0.76, width: 0.094, elev: 0.04, off: 0.0 },
+        { count: hero ? 18 : 16, len: 0.66, width: 0.084, elev: 0.16, off: Math.PI / 18 }
+      ];
+
+      whorls.forEach((w, wIdx) => {
+        const uS = hero ? 14 : 11;
+        const vS = hero ? 7 : 6;
+        for (let p = 0; p < w.count; p++) {
+          const ang = (p / w.count) * Math.PI * 2 + w.off;
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          const pLen = w.len * scale * (0.93 + 0.12 * Math.sin(p * 3.7));
+          const pHalfW = w.width * scale;
+          const droop = 0.12 + (p % 3) * 0.03;
+
+          for (let ui = 0; ui < uS; ui++) {
+            const u = (ui + 0.5) / uS;
+            const span = Math.pow(Math.sin(u * Math.PI), 0.62) * pHalfW * (0.82 + 0.18 * (1.0 - u));
+
+            for (let vi = 0; vi < vS; vi++) {
+              const v = (vi / (vS - 1)) * 2.0 - 1.0;
+              const along = diskR * 0.88 + u * pLen;
+              const across = v * span;
+
+              // Full open graceful outward arch + subtle concave cupping
+              const ly = (0.02 + Math.sin(u * Math.PI * 0.80) * (0.11 + w.elev) - u * u * droop) * scale + Math.abs(v) * 0.012 * scale;
+              const lx = ca * along - sa * across;
+              const lz = sa * along + ca * across;
+
+              // Folded morning-bud position (petals closed upward around center)
+              const bAlong = diskR * 0.85 + u * pLen * 0.38;
+              const bY = (0.03 + u * pLen * 0.82);
+              const blx = ca * bAlong - sa * (across * 0.55);
+              const blz = sa * bAlong + ca * (across * 0.55);
+
+              const [ox, oy, oz] = rotateXYZ(lx, ly, lz, tx, ty, tz);
+              const [bx, by, bz] = rotateXYZ(blx, bY, blz, tx, ty, tz);
+              const [rnx, rny, rnz] = rotateXYZ(ca * (u * 0.45 - 0.12), 0.90, sa * (u * 0.45 - 0.12), tx, ty, tz);
+              const nL = Math.hypot(rnx, rny, rnz) || 1.0;
+
+              const isEdge = (Math.abs(v) > 0.72 || u > 0.82) ? 1.0 : 0.0;
+              const zoomRole = (ptIdx++ % 5 < 2) ? 1.0 : 0.0;
+
+              pushPt(
+                solidBatch,
+                cx + ox, cy + oy, cz + oz,
+                cx + bx, cy + by, cz + bz,
+                rnx / nL, rny / nL, rnz / nL,
+                u, isEdge, 0.5,
+                delay + 0.16 + wIdx * 0.12 + u * 0.25,
+                isEdge > 0.5 ? 2.25 : 1.95, 5.0, zoomRole
+              );
+            }
+          }
+
+          // Place optical micro-word anchors neatly around every 3rd outer daisy petal
+          if (wIdx === 0 && p % (hero ? 2 : 3) === 0) {
+            const alongA = diskR * 0.90 + 0.64 * pLen;
+            const lyA = (0.04 + Math.sin(0.64 * Math.PI * 0.80) * 0.15 - 0.64 * 0.64 * droop) * scale;
+            const [ox, oy, oz] = rotateXYZ(ca * alongA, lyA, sa * alongA, tx, ty, tz);
+            const [bx, by, bz] = rotateXYZ(ca * diskR, 0.3 * pLen, sa * diskR, tx, ty, tz);
+            anchors.push({
+              x: cx + ox, y: cy + oy, z: cz + oz,
+              bx: cx + bx, by: cy + by, bz: cz + bz,
+              fx: cx, fy: cy, fz: cz,
+              text: WORD_LIST[wordCursorObj.i++ % WORD_LIST.length],
+              delay: delay + 0.4,
+              isGold: (p % 4 === 0),
+              scaleHint: 0.90 + (hero ? 0.12 : 0.0),
+              alpha: 0
+            });
+          }
+        }
+      });
+    }
+
+    function addLavenderSprig(solidBatch, spec) {
+      const { x0, y0, z0, x1, y1, z1, arch, delay } = spec;
+      let ptIdx = 0;
+
+      // Slender arching stem
+      for (let i = 0; i < 42; i++) {
+        const u = i / 41;
+        const x = x0 + (x1 - x0) * u;
+        const y = y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * arch;
+        const z = z0 + (z1 - z0) * u;
+        pushPt(
+          solidBatch,
+          x, y, z,
+          0, -0.34, 0,
+          0.2, 0.8, 0.5,
+          0.06, 0.24, 0.12,
+          delay + u * 0.3, 1.75, 1.0, 0.0
+        );
+      }
+
+      // Tiered clusters of glowing lilac-violet florets along the upper 58%
+      const whorls = 14;
+      for (let w = 0; w < whorls; w++) {
+        const k = w / (whorls - 1);
+        const u = 0.42 + k * 0.58;
+        const cx = x0 + (x1 - x0) * u;
+        const cy = y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * arch;
+        const cz = z0 + (z1 - z0) * u;
+        const taper = 1.0 - k * 0.58;
+        const buds = Math.max(4, Math.round(9 * taper));
+
+        for (let b = 0; b < buds; b++) {
+          const ang = (b / buds) * Math.PI * 2 + w * 0.7;
+          const r = (0.026 + (b % 2) * 0.012) * taper;
+          for (let j = 0; j < 7; j++) {
+            const jx = Math.cos(ang) * r + (Math.random() - 0.5) * 0.022 * taper;
+            const jy = (Math.random() - 0.5) * 0.032 * taper;
+            const jz = Math.sin(ang) * r + (Math.random() - 0.5) * 0.022 * taper;
+            const lum = 0.68 + k * 0.32;
+            const zoomRole = (ptIdx++ % 5 < 2) ? 1.0 : 0.0;
+            pushPt(
+              solidBatch,
+              cx + jx, cy + jy, cz + jz,
+              0, -0.20, 0,
+              Math.cos(ang), 0.5, Math.sin(ang),
+              0.66 * lum, 0.36 * lum + 0.14 * k, 0.98 * lum,
+              delay + 0.25 + k * 0.35, 2.05, 7.0, zoomRole
+            );
+          }
+        }
+      }
+    }
+
+    function collidesWithBouquet(x, y, z, spheres) {
+      for (let i = 0; i < spheres.length; i++) {
+        const s = spheres[i];
+        const dx = x - s.x, dy = y - s.y, dz = z - s.z;
+        if (dx*dx + dy*dy + dz*dz < s.r * s.r) return true;
+      }
+      if (y < -0.14 && y > -0.58 && z > 0.04 && Math.abs(x) < 0.39) return true;
+      return false;
+    }
+
+    function addSharedBouquetBase(solidBatch, softBatch, spheres) {
+      // 1) Emerald Fan Leaves
+      const leafCount = 32;
+      for (let i = 0; i < leafCount; i++) {
+        const ang = (i / leafCount) * Math.PI * 2 + 0.08;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        if (sa > 0.64 && Math.abs(ca) < 0.50) continue;
+
+        const tier = i % 3;
+        const frontMod = Math.max(0, sa);
+        const baseY = 0.02 + tier * 0.12 - frontMod * 0.07;
+        const baseR = 0.43 + (i % 2) * 0.09 + frontMod * 0.08;
+        const len = 0.35 + (i % 3) * 0.07;
+        const halfW = 0.108 + (i % 2) * 0.02;
+        const pitch = 0.28 + tier * 0.18 - frontMod * 0.14;
+        const lDelay = 0.35 + (i % 8) * 0.08;
+
+        const uS = 17, vS = 10;
+        for (let ui = 1; ui <= uS; ui++) {
+          const u = ui / uS;
+          const span = Math.pow(Math.sin(u * Math.PI), 0.70) * halfW * (1.0 - 0.14 * u);
+          for (let vi = 0; vi < vS; vi++) {
+            const v = (vi / (vS - 1)) * 2.0 - 1.0;
+            const along = u * len;
+            const across = v * span;
+            const arch = Math.sin(u * Math.PI) * 0.052 - u * u * 0.048;
+            const fold = Math.abs(v) * 0.020;
+
+            const r = baseR + along * Math.cos(pitch);
+            const y = baseY + along * Math.sin(pitch) + arch + fold;
+            const x = ca * r - sa * across;
+            const z = sa * r + ca * across;
+            if (collidesWithBouquet(x, y, z, spheres)) continue;
+
+            const vein = 1.0 - Math.abs(v);
+            const isEdge = Math.abs(v) > 0.85 ? 0.11 : 0.0;
+            pushPt(
+              solidBatch,
+              x, y, z,
+              ca * 0.07, -0.34, sa * 0.07,
+              ca * 0.3, 0.88, sa * 0.3,
+              0.025 + u * 0.05 + isEdge * 0.35,
+              0.16 + u * 0.24 + vein * 0.10 + isEdge,
+              0.075 + u * 0.10 + isEdge * 0.25,
+              lDelay + u * 0.20, 2.0, 1.0, 0.0
+            );
+          }
+        }
+      }
+
+      // 2) Woody Stems
+      for (let s = 0; s < 16; s++) {
+        const a = (s / 16) * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        for (let j = 0; j < 60; j++) {
+          const t = j / 59;
+          const y = 0.08 - t * 1.04;
+          const rad = (y >= -0.34)
+            ? 0.038 + Math.pow((y + 0.34) / 0.42, 1.18) * 0.26
+            : 0.038 + ((-0.34 - y) / 0.62) * 0.14;
+          const x = ca * rad;
+          const z = sa * rad * 0.86 - 0.01;
+          if (collidesWithBouquet(x, y, z, spheres)) continue;
+
+          pushPt(
+            solidBatch,
+            x, y, z,
+            0, -0.34, 0,
+            ca, 0.15, sa,
+            0.03, 0.18 + (1.0 - t) * 0.12, 0.08,
+            0.30 + t * 0.35, 1.9, 1.0, 0.0
+          );
+        }
+      }
+
+      // 3) Starry White Baby's Breath Halo
+      const sprays = 64;
+      for (let c = 0; c < sprays; c++) {
+        const ang = (c / sprays) * Math.PI * 2 + (c % 2) * 0.08;
+        const tier = c % 3;
+        const rad = 0.60 + tier * 0.12 + (Math.random() - 0.5) * 0.08;
+        const cy = 0.12 + ((c * 29) % 100) / 100 * 0.68;
+        const cx = Math.cos(ang) * rad;
+        const cz = Math.sin(ang) * rad * 0.84;
+
+        for (let k = 0; k < 15; k++) {
+          const px = cx + (Math.random() - 0.5) * 0.095;
+          const py = cy + (Math.random() - 0.5) * 0.095;
+          const pz = cz + (Math.random() - 0.5) * 0.095;
+          if (collidesWithBouquet(px, py, pz, spheres)) continue;
+
+          pushPt(
+            softBatch,
+            px, py, pz,
+            cx * 0.25, -0.18, cz * 0.25,
+            Math.cos(ang), 0.5, Math.sin(ang),
+            0.98, 0.94, 0.96,
+            0.65 + Math.random() * 1.0, 1.95 + Math.random() * 0.5, 2.0, 0.0
+          );
+        }
+      }
+
+      // 4) Bright Silver Satin Bow & Flowing Tails
+      const bowY = -0.34, bowZ = 0.125;
+      for (let r = 0; r < 11; r++) {
+        const y = bowY + (r - 5) * 0.008;
+        for (let i = 0; i < 84; i++) {
+          const a = (i / 84) * Math.PI * 2;
+          const rad = 0.106 + Math.abs(r - 5) * 0.0013;
+          pushPt(
+            solidBatch,
+            Math.cos(a) * rad, y, Math.sin(a) * rad * 0.94,
+            0, bowY, 0,
+            Math.cos(a), 0, Math.sin(a),
+            0.90, 0.87, 0.90,
+            0.55, 1.9, 3.0, 0.0
+          );
+        }
+      }
+
+      for (let ui = 0; ui < 14; ui++) {
+        const u = ui / 13;
+        for (let vi = 0; vi < 14; vi++) {
+          const v = (vi / 13) * 2.0 - 1.0;
+          pushPt(
+            solidBatch,
+            v * 0.045, bowY + (u - 0.5) * 0.090, bowZ + 0.018 + Math.cos(v * 1.4) * Math.sin(u * Math.PI) * 0.032,
+            0, bowY, bowZ,
+            v * 0.4, (u - 0.5) * 0.4, 0.88,
+            0.96, 0.93, 0.96,
+            0.60, 1.95, 3.0, 0.0
+          );
+        }
+      }
+
+      const loops = [
+        { side: -1, rx: 0.32, ry: 0.118, tilt: -0.22, wMax: 0.060, zOff: 0.010 },
+        { side:  1, rx: 0.32, ry: 0.118, tilt:  0.22, wMax: 0.060, zOff: 0.010 },
+        { side: -1, rx: 0.22, ry: 0.080, tilt: -0.38, wMax: 0.042, zOff: 0.032 },
+        { side:  1, rx: 0.22, ry: 0.080, tilt:  0.38, wMax: 0.042, zOff: 0.032 }
+      ];
+
+      loops.forEach(lp => {
+        const ct = Math.cos(lp.tilt), st = Math.sin(lp.tilt);
+        const steps = 98, bands = 11;
+        for (let i = 0; i < steps; i++) {
+          const t = (i / steps) * Math.PI * 2.0;
+          const env = 0.5 - 0.5 * Math.cos(t);
+          const lx = lp.side * env * lp.rx;
+          const ly = Math.sin(t) * lp.ry * Math.pow(env, 0.62);
+          const lz = Math.sin(env * Math.PI) * 0.066 + lp.zOff;
+          const rx = lx * ct - ly * st;
+          const ry = lx * st + ly * ct;
+          const halfW = 0.012 + env * lp.wMax;
+
+          for (let b = 0; b < bands; b++) {
+            const wf = (b / (bands - 1)) * 2.0 - 1.0;
+            const sheen = 0.80 + (1.0 - Math.abs(wf) * 0.34) * 0.22;
+            pushPt(
+              solidBatch,
+              rx, bowY + ry + wf * halfW * 0.64, bowZ + lz + wf * halfW * 0.74,
+              0, bowY, bowZ,
+              lp.side * 0.25, Math.sin(t) * 0.5 + wf * 0.35, 0.86,
+              sheen, sheen * 0.97, sheen,
+              0.65 + env * 0.32, 1.9, 3.0, 0.0
+            );
+          }
+        }
+      });
+
+      [-1, 1].forEach(side => {
+        const lenSteps = 124, wSteps = 11;
+        for (let i = 0; i < lenSteps; i++) {
+          const u = i / (lenSteps - 1);
+          const cx = side * (0.026 + u * 0.168 + Math.sin(u * 4.2) * 0.024);
+          const cy = bowY - 0.015 - u * 0.66;
+          const cz = bowZ + 0.016 + u * 0.115 + Math.sin(u * 3.0) * 0.026;
+          const halfW = 0.028 + u * 0.018;
+
+          for (let w = 0; w < wSteps; w++) {
+            const wf = (w / (wSteps - 1)) * 2.0 - 1.0;
+            const vCut = Math.pow(u, 6.0) * 0.04 * (1.0 - Math.abs(wf));
+            const sheen = 0.76 + (1.0 - Math.abs(wf) * 0.28) * 0.24;
+            pushPt(
+              solidBatch,
+              cx + wf * halfW, cy + vCut, cz + (1.0 - wf * wf) * 0.008,
+              0, bowY, bowZ,
+              side * 0.2 + wf * 0.2, Math.cos(u * 3.0) * 0.25, 0.94,
+              sheen, sheen * 0.97, sheen,
+              0.80 + u * 0.42, 1.85, 3.0, 0.0
+            );
+          }
+        }
+      });
+
+      // 5) Fine Diamond-Mesh Silver Tulle
+      const waistY = -0.34, waistR = 0.104;
+      const lowerRings = 46, lowerCols = 78;
+      for (let ri = 0; ri < lowerRings; ri++) {
+        const k = ri / (lowerRings - 1);
+        const y = waistY - k * 0.68;
+        const r = waistR + Math.pow(k, 1.04) * 0.25;
+        for (let ci = 0; ci < lowerCols; ci++) {
+          const ang = (ci / lowerCols) * Math.PI * 2 + (ri % 2) * (Math.PI / lowerCols);
+          const pleat = 1.0 + Math.sin(ang * 12.0) * (0.045 * k);
+          const hem = k > 0.93 ? 0.22 : 0.0;
+          const lum = 0.56 + (Math.sin(ang * 12.0) * 0.5 + 0.5) * 0.22 + hem;
+          pushPt(
+            softBatch,
+            Math.cos(ang) * r * pleat, y, Math.sin(ang) * r * pleat * 0.90,
+            0, waistY, 0,
+            Math.cos(ang), -0.15, Math.sin(ang),
+            lum, lum * 0.96, lum,
+            0.48 + k * 0.42, 1.48 + hem * 1.4, 4.0, 0.0
+          );
+        }
+      }
+
+      const upperRings = 32, upperCols = 64;
+      for (let ri = 1; ri < upperRings; ri++) {
+        const k = ri / (upperRings - 1);
+        const y = waistY + k * 1.12;
+        const r = waistR + Math.pow(k, 0.85) * 0.65;
+        for (let ci = 0; ci < upperCols; ci++) {
+          const ang = (ci / upperCols) * Math.PI * 2 + (ri % 2) * (Math.PI / upperCols);
+          const front = Math.sin(ang);
+          if (k > 0.25 && front > 0.05) continue;
+          const pleat = 1.0 + Math.sin(ang * 10.0) * (0.05 * k);
+          const lum = 0.42 + (Math.sin(ang * 10.0) * 0.5 + 0.5) * 0.18;
+          pushPt(
+            softBatch,
+            Math.cos(ang) * r * pleat, y, Math.sin(ang) * r * pleat * 0.86,
+            0, waistY, 0,
+            Math.cos(ang), 0.18, Math.sin(ang),
+            lum, lum * 0.95, lum,
+            0.48 + k * 0.42, 1.38, 4.0, 0.0
+          );
+        }
+      }
+    }
+
+    // =========================================================
+    // BOUQUET FACTORY + LAZY GPU CACHING (ROSES / DAISIES / MIXED)
+    // =========================================================
+    function buildMorphArrays(batch) {
+      const { mainPts, subPts, poemPts } = cachedTextTargets;
+      const morphArr = new Float32Array(batch.count * 3);
+      const zoomMorphArr = new Float32Array(batch.count * 3);
+      let mIdx = 0, sIdx = 0, pIdx = 0;
 
       for (let i = 0; i < batch.count; i++) {
         const type = batch.meta[i * 4 + 2];
-        if (type < 0.5 && mainPts.length > 0) {
+        const zoomRole = batch.meta[i * 4 + 3];
+        const isFlower = (type < 0.5 || type > 4.5);
+
+        // Giant "ИНЕССА" / "for my princessa ♥" morph target
+        if (isFlower && mainPts.length > 0) {
           const p = mainPts[mIdx++ % mainPts.length];
-          out[i * 3]     = p[0] + (Math.random() - 0.5) * 0.007;
-          out[i * 3 + 1] = p[1] + (Math.random() - 0.5) * 0.007;
-          out[i * 3 + 2] = (Math.random() - 0.5) * 0.088;
+          morphArr[i * 3]     = p[0] + (Math.random() - 0.5) * 0.007;
+          morphArr[i * 3 + 1] = p[1] + (Math.random() - 0.5) * 0.007;
+          morphArr[i * 3 + 2] = (Math.random() - 0.5) * 0.088;
         } else if (type > 2.5 && type < 3.5 && subPts.length > 0) {
           const p = subPts[sIdx++ % subPts.length];
-          out[i * 3]     = p[0] + (Math.random() - 0.5) * 0.003;
-          out[i * 3 + 1] = p[1] + (Math.random() - 0.5) * 0.003;
-          out[i * 3 + 2] = (Math.random() - 0.5) * 0.032;
+          morphArr[i * 3]     = p[0] + (Math.random() - 0.5) * 0.003;
+          morphArr[i * 3 + 1] = p[1] + (Math.random() - 0.5) * 0.003;
+          morphArr[i * 3 + 2] = (Math.random() - 0.5) * 0.032;
         } else {
           const ang = Math.random() * Math.PI * 2;
           const r = 0.72 + Math.pow(Math.random(), 0.7) * 0.65;
-          out[i * 3]     = Math.cos(ang) * r;
-          out[i * 3 + 1] = (Math.random() - 0.5) * 0.95 + 0.05;
-          out[i * 3 + 2] = Math.sin(ang) * r * 0.65 - 0.25;
+          morphArr[i * 3]     = Math.cos(ang) * r;
+          morphArr[i * 3 + 1] = (Math.random() - 0.5) * 0.95 + 0.05;
+          morphArr[i * 3 + 2] = Math.sin(ang) * r * 0.65 - 0.25;
+        }
+
+        // Mode 2 — Zoom-Morph 3D Russian Poem target
+        if (zoomRole > 0.5 && poemPts.length > 0) {
+          const p = poemPts[pIdx++ % poemPts.length];
+          zoomMorphArr[i * 3]     = p[0] + (Math.random() - 0.5) * 0.004;
+          zoomMorphArr[i * 3 + 1] = p[1] + (Math.random() - 0.5) * 0.004;
+          zoomMorphArr[i * 3 + 2] = p[2] + (Math.random() - 0.5) * 0.016;
+        } else {
+          zoomMorphArr[i * 3]     = batch.pos[i * 3];
+          zoomMorphArr[i * 3 + 1] = batch.pos[i * 3 + 1];
+          zoomMorphArr[i * 3 + 2] = batch.pos[i * 3 + 2];
         }
       }
-      return out;
+      return { morphArr, zoomMorphArr };
     }
 
-    function uploadBatch(batch, morphArr) {
+    function uploadBatch(batch) {
+      const { morphArr, zoomMorphArr } = buildMorphArrays(batch);
       const mk = arr => {
         const b = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, b);
@@ -1708,9 +1783,11 @@
         return b;
       };
       return {
+        raw: batch,
         pos: mk(batch.pos),
         bud: mk(batch.bud),
         morph: mk(morphArr),
+        zoomMorph: mk(zoomMorphArr),
         norm: mk(batch.norm),
         col: mk(batch.col),
         meta: mk(batch.meta),
@@ -1719,84 +1796,112 @@
       };
     }
 
-    function uploadWordMesh(wm) {
-      const mk = arr => {
-        const b = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, b);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
-        return b;
+    const bouquetCache = {};
+
+    function getBouquet(key) {
+      if (bouquetCache[key]) return bouquetCache[key];
+
+      const solidBatch = makeBatch();
+      const softBatch = makeBatch();
+      const anchors = [];
+      const spheres = [];
+      const wordCursor = { i: 0 };
+
+      if (key === "roses") {
+        const specs = [
+          { x:  0.00, y: 0.34, z:  0.15, s: 0.44, tx: 0.44, ty:  0.00, tz:  0.00, delay: -0.9, hero: true },
+          { x: -0.35, y: 0.56, z:  0.01, s: 0.31, tx: 0.36, ty:  0.22, tz:  0.28, delay:  3.0, hero: false },
+          { x:  0.35, y: 0.56, z:  0.01, s: 0.31, tx: 0.36, ty: -0.22, tz: -0.28, delay:  3.7, hero: false },
+          { x: -0.45, y: 0.25, z:  0.10, s: 0.29, tx: 0.52, ty:  0.28, tz:  0.42, delay:  4.4, hero: false },
+          { x:  0.45, y: 0.25, z:  0.10, s: 0.29, tx: 0.52, ty: -0.28, tz: -0.42, delay:  5.1, hero: false },
+          { x:  0.00, y: 0.67, z: -0.10, s: 0.30, tx: 0.24, ty:  0.00, tz:  0.00, delay:  5.8, hero: false },
+          { x:  0.00, y: 0.04, z:  0.29, s: 0.28, tx: 0.68, ty:  0.00, tz:  0.00, delay:  6.5, hero: false }
+        ];
+        specs.forEach(sp => addRose(solidBatch, anchors, sp, wordCursor, spheres));
+      } else if (key === "daisies") {
+        const specs = [
+          { x:  0.00, y: 0.36, z:  0.18, s: 0.37, tx: 0.95, ty:  0.00, tz:  0.00, delay: -0.6, hero: true },
+          { x: -0.36, y: 0.55, z:  0.02, s: 0.30, tx: 0.76, ty:  0.25, tz:  0.32, delay:  0.25, hero: false },
+          { x:  0.36, y: 0.55, z:  0.02, s: 0.30, tx: 0.76, ty: -0.25, tz: -0.32, delay:  0.45, hero: false },
+          { x: -0.46, y: 0.22, z:  0.12, s: 0.28, tx: 0.98, ty:  0.34, tz:  0.46, delay:  0.65, hero: false },
+          { x:  0.46, y: 0.22, z:  0.12, s: 0.28, tx: 0.98, ty: -0.34, tz: -0.46, delay:  0.85, hero: false },
+          { x:  0.00, y: 0.69, z: -0.12, s: 0.29, tx: 0.58, ty:  0.00, tz:  0.00, delay:  1.05, hero: false },
+          { x: -0.20, y: 0.06, z:  0.30, s: 0.25, tx: 1.15, ty:  0.15, tz:  0.18, delay:  1.20, hero: false },
+          { x:  0.20, y: 0.06, z:  0.30, s: 0.25, tx: 1.15, ty: -0.15, tz: -0.18, delay:  1.35, hero: false },
+          { x:  0.00, y: 0.38, z: -0.26, s: 0.28, tx: 0.45, ty:  0.00, tz:  0.00, delay:  1.50, hero: false }
+        ];
+        specs.forEach(sp => addDaisy(solidBatch, anchors, sp, wordCursor, spheres));
+      } else {
+        // MIXED BOUTIQUE BOUQUET: 3 Roses + 5 Daisies + 5 Arching Lavender Sprigs
+        const roses = [
+          { x:  0.00, y: 0.36, z:  0.16, s: 0.42, tx: 0.46, ty:  0.00, tz:  0.00, delay: -0.6, hero: true },
+          { x: -0.37, y: 0.21, z:  0.14, s: 0.31, tx: 0.54, ty:  0.26, tz:  0.36, delay:  0.30, hero: false },
+          { x:  0.37, y: 0.21, z:  0.14, s: 0.31, tx: 0.54, ty: -0.26, tz: -0.36, delay:  0.50, hero: false }
+        ];
+        const daisies = [
+          { x: -0.33, y: 0.58, z:  0.00, s: 0.28, tx: 0.78, ty:  0.24, tz:  0.30, delay:  0.70, hero: false },
+          { x:  0.33, y: 0.58, z:  0.00, s: 0.28, tx: 0.78, ty: -0.24, tz: -0.30, delay:  0.90, hero: false },
+          { x:  0.00, y: 0.68, z: -0.10, s: 0.27, tx: 0.58, ty:  0.00, tz:  0.00, delay:  1.05, hero: false },
+          { x:  0.00, y: 0.02, z:  0.32, s: 0.25, tx: 1.12, ty:  0.00, tz:  0.00, delay:  1.20, hero: false },
+          { x:  0.00, y: 0.42, z: -0.26, s: 0.26, tx: 0.45, ty:  0.00, tz:  0.00, delay:  1.35, hero: false }
+        ];
+        const lavenders = [
+          { x0: -0.05, y0: -0.20, z0: -0.04, x1: -0.62, y1: 0.76, z1: -0.14, arch: 0.14, delay: 0.60 },
+          { x0:  0.05, y0: -0.20, z0: -0.04, x1:  0.62, y1: 0.76, z1: -0.14, arch: 0.14, delay: 0.75 },
+          { x0: -0.02, y0: -0.18, z0: -0.06, x1: -0.26, y1: 0.94, z1: -0.22, arch: 0.09, delay: 0.90 },
+          { x0:  0.02, y0: -0.18, z0: -0.06, x1:  0.26, y1: 0.94, z1: -0.22, arch: 0.09, delay: 1.05 },
+          { x0:  0.00, y0: -0.18, z0: -0.08, x1:  0.00, y1: 0.98, z1: -0.24, arch: 0.06, delay: 1.20 }
+        ];
+        roses.forEach(sp => addRose(solidBatch, anchors, sp, wordCursor, spheres));
+        daisies.forEach(sp => addDaisy(solidBatch, anchors, sp, wordCursor, spheres));
+        lavenders.forEach(sp => addLavenderSprig(solidBatch, sp));
+      }
+
+      addSharedBouquetBase(solidBatch, softBatch, spheres);
+
+      const built = {
+        solid: uploadBatch(solidBatch),
+        soft:  uploadBatch(softBatch),
+        anchors
       };
-      const ib = gl.createBuffer();
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(wm.idx), gl.STATIC_DRAW);
-      return {
-        center: mk(wm.center),
-        bud: mk(wm.bud),
-        roseC: mk(wm.roseC),
-        corner: mk(wm.corner),
-        uv: mk(wm.uv),
-        meta: mk(wm.meta),
-        ib,
-        idxCount: wm.idx.length
-      };
+      bouquetCache[key] = built;
+      return built;
     }
 
-    function computeMorphBuffers() {
-      const mainPts = sampleTextTargets(
-        CONFIG.morphMain,
-        'italic 500 174px "Cormorant Garamond", Georgia, serif',
-        0.12, 1.92, 0.54, 4
-      );
-      const subPts = sampleTextTargets(
-        CONFIG.morphSub,
-        '300 46px "JetBrains Mono", Menlo, sans-serif',
-        -0.26, 1.64, 0.36, 8
-      );
-      return {
-        solidMorph: buildMorphArray(solidBatch, mainPts, subPts),
-        softMorph:  buildMorphArray(softBatch,  mainPts, subPts)
-      };
-    }
+    // Build initial bouquet immediately (<40ms)
+    let activeBouquetObj = getBouquet(currentBouquet);
 
-    const initMorph = computeMorphBuffers();
-    const solidGPU  = uploadBatch(solidBatch, initMorph.solidMorph);
-    const softGPU   = uploadBatch(softBatch,  initMorph.softMorph);
-    const wordGPU   = uploadWordMesh(wordMesh);
-
+    // Upgrade morph text buffers once Cormorant Garamond finishes loading
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
-        const up = computeMorphBuffers();
-        gl.bindBuffer(gl.ARRAY_BUFFER, solidGPU.morph);
-        gl.bufferData(gl.ARRAY_BUFFER, up.solidMorph, gl.STATIC_DRAW);
-        gl.bindBuffer(gl.ARRAY_BUFFER, softGPU.morph);
-        gl.bufferData(gl.ARRAY_BUFFER, up.softMorph, gl.STATIC_DRAW);
+        refreshTextTargets();
+        Object.values(bouquetCache).forEach(b => {
+          [b.solid, b.soft].forEach(gpu => {
+            const { morphArr, zoomMorphArr } = buildMorphArrays(gpu.raw);
+            gl.bindBuffer(gl.ARRAY_BUFFER, gpu.morph);
+            gl.bufferData(gl.ARRAY_BUFFER, morphArr, gl.STATIC_DRAW);
+            gl.bindBuffer(gl.ARRAY_BUFFER, gpu.zoomMorph);
+            gl.bufferData(gl.ARRAY_BUFFER, zoomMorphArr, gl.STATIC_DRAW);
+          });
+        });
       });
     }
 
     function drawParticleBatch(gpu) {
-      const keep = new Set([pLoc.aPos, pLoc.aBudPos, pLoc.aMorphPos, pLoc.aNormal, pLoc.aColor, pLoc.aMeta, pLoc.aSeed]);
+      const keep = new Set([
+        pLoc.aPos, pLoc.aBudPos, pLoc.aMorphPos, pLoc.aZoomMorphPos,
+        pLoc.aNormal, pLoc.aColor, pLoc.aMeta, pLoc.aSeed
+      ]);
       clearOtherAttribs(keep);
       bindAttrib(pLoc.aPos, gpu.pos, 3);
       bindAttrib(pLoc.aBudPos, gpu.bud, 3);
       bindAttrib(pLoc.aMorphPos, gpu.morph, 3);
+      bindAttrib(pLoc.aZoomMorphPos, gpu.zoomMorph, 3);
       bindAttrib(pLoc.aNormal, gpu.norm, 3);
       bindAttrib(pLoc.aColor, gpu.col, 3);
       bindAttrib(pLoc.aMeta, gpu.meta, 4);
       bindAttrib(pLoc.aSeed, gpu.seed, 1);
       gl.drawArrays(gl.POINTS, 0, gpu.count);
-    }
-
-    function drawWordBillboards(gpu) {
-      const keep = new Set([wLoc.aCenter, wLoc.aBudCenter, wLoc.aRoseCenter, wLoc.aCorner, wLoc.aUV, wLoc.aMeta]);
-      clearOtherAttribs(keep);
-      bindAttrib(wLoc.aCenter, gpu.center, 3);
-      bindAttrib(wLoc.aBudCenter, gpu.bud, 3);
-      bindAttrib(wLoc.aRoseCenter, gpu.roseC, 3);
-      bindAttrib(wLoc.aCorner, gpu.corner, 2);
-      bindAttrib(wLoc.aUV, gpu.uv, 2);
-      bindAttrib(wLoc.aMeta, gpu.meta, 4);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gpu.ib);
-      gl.drawElements(gl.TRIANGLES, gpu.idxCount, gl.UNSIGNED_SHORT, 0);
     }
 
     function drawFullscreenQuad(prog) {
@@ -1848,6 +1953,14 @@
       return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]);
     }
 
+    function transformView(mv, x, y, z) {
+      return {
+        x: mv[0] * x + mv[4] * y + mv[8]  * z + mv[12],
+        y: mv[1] * x + mv[5] * y + mv[9]  * z + mv[13],
+        z: mv[2] * x + mv[6] * y + mv[10] * z + mv[14]
+      };
+    }
+
     function projectToScreen(mvp, x, y, z) {
       const cx = mvp[0] * x + mvp[4] * y + mvp[8] * z + mvp[12];
       const cy = mvp[1] * x + mvp[5] * y + mvp[9] * z + mvp[13];
@@ -1867,7 +1980,7 @@
     }
 
     // =========================================================
-    // 2D OVERLAY: FLOATING PETALS, SPARKLE TRAIL & HANGING TAG
+    // 2D OVERLAY: ZERO-OVERLAP OPTICAL MICRO-WORDS, PETALS & TAG
     // =========================================================
     const floatingPetals = Array.from({ length: 20 }, () => ({
       x: Math.random(),
@@ -1879,7 +1992,7 @@
       vRot: (Math.random() - 0.5) * 0.014,
       phase: Math.random() * 6.28,
       shade: Math.floor(Math.random() * 3),
-      alpha: 0.24 + Math.random() * 0.38
+      alpha: 0.22 + Math.random() * 0.36
     }));
 
     const trailSparks = [];
@@ -1932,21 +2045,140 @@
       ctx.closePath();
     }
 
-    function drawPetalShape(ctx, s, fill) {
+    function drawPetalShape(ctx, s, fill, isDaisy) {
       ctx.fillStyle = fill;
       ctx.beginPath();
-      ctx.moveTo(0, -s * 0.5);
-      ctx.bezierCurveTo(s * 0.85, -s * 0.65, s * 0.95, s * 0.45, 0, s * 0.72);
-      ctx.bezierCurveTo(-s * 0.95, s * 0.45, -s * 0.85, -s * 0.65, 0, -s * 0.5);
+      if (isDaisy) {
+        ctx.ellipse(0, 0, s * 1.05, s * 0.32, 0, 0, Math.PI * 2);
+      } else {
+        ctx.moveTo(0, -s * 0.5);
+        ctx.bezierCurveTo(s * 0.85, -s * 0.65, s * 0.95, s * 0.45, 0, s * 0.72);
+        ctx.bezierCurveTo(-s * 0.95, s * 0.45, -s * 0.85, -s * 0.65, 0, -s * 0.5);
+      }
       ctx.fill();
     }
 
-    function drawOverlay(elapsed, mvp, effZoom) {
+    // MODE 1 ENGINE: TRUE OPTICAL MICRO-WORDS (PRESENT FROM ZOOM=1.0, ZERO OVERLAP!)
+    function drawOpticalMicroWords(elapsed, mv, mvp, camDist, theme) {
+      const anchors = activeBouquetObj.anchors;
+      const modeActive = (currentTextMode === "optical") && morphVal < 0.25;
+      const morphHide = Math.max(0, 1.0 - morphVal * 4.5);
+
+      const candidates = [];
+      const focalPx = (H * 0.5) / Math.tan((20 * Math.PI) / 180);
+
+      for (let i = 0; i < anchors.length; i++) {
+        const a = anchors[i];
+        const age = elapsed - a.delay;
+        if (!modeActive || age <= 0.1) {
+          a.alpha += (0 - a.alpha) * 0.22;
+          continue;
+        }
+
+        const rawP = Math.min(1, age / 1.45);
+        const unfurl = 1 - Math.pow(1 - Math.max(0, (rawP - 0.1) / 0.9), 3);
+
+        const wx = a.bx + (a.x - a.bx) * unfurl;
+        const wy = a.by + (a.y - a.by) * unfurl + Math.sin(elapsed * 1.25 + a.x * 2.0) * 0.0032;
+        const wz = a.bz + (a.z - a.bz) * unfurl;
+
+        const vPt = transformView(mv, wx, wy, wz);
+        if (vPt.z >= -0.25) {
+          a.alpha += (0 - a.alpha) * 0.22;
+          continue;
+        }
+
+        const vCenter = transformView(mv, a.fx, a.fy, a.fz);
+        const rx = vPt.x - vCenter.x, ry = vPt.y - vCenter.y, rz = vPt.z - vCenter.z;
+        const rLen = Math.hypot(rx, ry, rz) || 1.0;
+        const facing = rz / rLen; // +1 toward camera, -1 away
+
+        const scr = projectToScreen(mvp, wx, wy, wz);
+        if (!scr || scr.x < -40 || scr.x > W + 40 || scr.y < 14 || scr.y > H - 56) {
+          a.alpha += (0 - a.alpha) * 0.22;
+          continue;
+        }
+
+        // PURE OPTICAL SCALING: ~5px at zoom 1.0 -> ~14-20px at zoom 2.6 (zero sudden pop-in!)
+        const depth = -vPt.z;
+        const fontPx = Math.max(4.4, Math.min(25, (0.0265 * a.scaleHint * focalPx) / depth));
+        const hemiFade = Math.max(0, Math.min(1, (facing + 0.18) / 0.45));
+        const dofFade  = Math.max(0.32, Math.min(1, 1.0 - (depth - camDist) * 0.72));
+        const baseTarget = hemiFade * dofFade * Math.min(1, unfurl * 1.2) * morphHide;
+
+        candidates.push({ a, sx: scr.x, sy: scr.y, depth, fontPx, baseTarget });
+      }
+
+      // Sort strictly front-to-back so closer words always win and deeper overlapping words yield
+      candidates.sort((u, v) => u.depth - v.depth);
+
+      const placedBoxes = [];
+      uiCtx.save();
+      uiCtx.textAlign = "center";
+      uiCtx.textBaseline = "middle";
+
+      for (let i = 0; i < candidates.length; i++) {
+        const c = candidates[i];
+        const a = c.a;
+
+        // Estimate screen bounding box with generous padding so NO two words ever touch!
+        const estW = c.a.text.length * c.fontPx * 0.56 + 14;
+        const estH = c.fontPx * 1.15 + 8;
+        const x0 = c.sx - estW * 0.5;
+        const x1 = c.sx + estW * 0.5;
+        const y0 = c.sy - estH * 0.5;
+        const y1 = c.sy + estH * 0.5;
+
+        let blocked = false;
+        for (let j = 0; j < placedBoxes.length; j++) {
+          const b = placedBoxes[j];
+          if (x0 < b.x1 && x1 > b.x0 && y0 < b.y1 && y1 > b.y0) {
+            blocked = true;
+            break;
+          }
+        }
+
+        const targetAlpha = blocked ? 0.0 : c.baseTarget;
+        if (!blocked && targetAlpha > 0.12) {
+          placedBoxes.push({ x0, x1, y0, y1 });
+        }
+
+        // Smooth temporal damping eliminates any flicker while spinning
+        a.alpha += (targetAlpha - a.alpha) * 0.18;
+        if (a.alpha < 0.03) continue;
+
+        uiCtx.font = `italic 600 ${c.fontPx.toFixed(1)}px "Cormorant Garamond", Georgia, serif`;
+        // Crisp readability halo grows naturally as words become optically readable
+        const readHalo = Math.max(0, Math.min(1, (c.fontPx - 6.5) / 7.0));
+        if (readHalo > 0.05) {
+          uiCtx.shadowColor = `rgba(7, 1, 5, ${(0.88 * readHalo).toFixed(2)})`;
+          uiCtx.shadowBlur = 7 * readHalo;
+        } else {
+          uiCtx.shadowColor = "transparent";
+          uiCtx.shadowBlur = 0;
+        }
+
+        // Slightly subtler at 5px (blends into glowing petal stardust), radiant & crisp at 14px+
+        const opacityBoost = 0.62 + 0.36 * readHalo;
+        uiCtx.globalAlpha = a.alpha * opacityBoost;
+        uiCtx.fillStyle = a.isGold ? theme.wordGold : theme.wordFill;
+        uiCtx.fillText(a.text, c.sx, c.sy);
+      }
+
+      uiCtx.restore();
+    }
+
+    function drawOverlay(elapsed, mv, mvp, camDist, effZoom) {
       uiCtx.clearRect(0, 0, W, H);
       const theme = THEMES[currentTheme];
       const zoomFade = Math.max(0, Math.min(1, (effZoom - 1.35) / 0.65));
+      const petalPalette = currentBouquet === "daisies"
+        ? theme.daisyPetals
+        : (currentBouquet === "mixed" ? [theme.rosePetals[1], theme.daisyPetals[1], "#c78cff"] : theme.rosePetals);
 
-      for (const p of floatingPetals) {
+      // 1) Quiet drifting petals matching current bouquet
+      for (let i = 0; i < floatingPetals.length; i++) {
+        const p = floatingPetals[i];
         p.y += p.vy;
         p.x += p.vx + Math.sin(elapsed * 0.85 + p.phase) * 0.00014;
         p.rot += p.vRot;
@@ -1954,14 +2186,19 @@
         if (p.x < -0.06) p.x = 1.06;
         if (p.x > 1.06) p.x = -0.06;
 
+        const isDaisyPetal = currentBouquet === "daisies" || (currentBouquet === "mixed" && p.shade === 1);
         uiCtx.save();
         uiCtx.translate(p.x * W, p.y * H);
         uiCtx.rotate(p.rot);
         uiCtx.globalAlpha = p.alpha * (1.0 - zoomFade * 0.55) * (1.0 - morphVal * 0.72);
-        drawPetalShape(uiCtx, p.size, theme.petal[p.shade]);
+        drawPetalShape(uiCtx, p.size, petalPalette[p.shade], isDaisyPetal);
         uiCtx.restore();
       }
 
+      // 2) MODE 1 — True Optical Zero-Overlap Micro-Words
+      drawOpticalMicroWords(elapsed, mv, mvp, camDist, theme);
+
+      // 3) Hold-released petal breeze
       for (let i = gustPetals.length - 1; i >= 0; i--) {
         const gp = gustPetals[i];
         gp.x += gp.vx + Math.sin(elapsed * 2.2 + i) * 0.35;
@@ -1971,14 +2208,16 @@
         gp.rot += gp.vRot;
         gp.life -= gp.decay;
         if (gp.life <= 0) { gustPetals.splice(i, 1); continue; }
+        const isDaisyPetal = currentBouquet === "daisies" || (currentBouquet === "mixed" && gp.shade === 1);
         uiCtx.save();
         uiCtx.translate(gp.x, gp.y);
         uiCtx.rotate(gp.rot);
         uiCtx.globalAlpha = Math.min(0.86, gp.life * 1.1);
-        drawPetalShape(uiCtx, gp.size, theme.petal[gp.shade]);
+        drawPetalShape(uiCtx, gp.size, petalPalette[gp.shade], isDaisyPetal);
         uiCtx.restore();
       }
 
+      // 4) Fingertip sparkle motes
       for (let i = trailSparks.length - 1; i >= 0; i--) {
         const sp = trailSparks[i];
         sp.x += sp.vx;
@@ -1994,7 +2233,8 @@
         uiCtx.restore();
       }
 
-      const tagAlpha = Math.max(0, Math.min(1, (elapsed - 1.8) / 0.85))
+      // 5) Hanging ribbon tag ("for my princessa Inessa")
+      const tagAlpha = Math.max(0, Math.min(1, (elapsed - 1.6) / 0.85))
         * (1.0 - zoomFade * 0.95)
         * (1.0 - morphVal * 0.98);
       tagHitBox.visible = false;
@@ -2064,9 +2304,10 @@
     }
 
     // =========================================================
-    // CAMERA, ZOOM, MORPH & TYPEWRITER STATE
+    // CAMERA, ZOOM, MODE & TYPEWRITER STATE
     // =========================================================
     let startTime = performance.now();
+    let skipIntro = false;
     let rotY = 0.0, rotX = 0.08;
     let targetRotY = 0.0, targetRotX = 0.08;
     let velY = 0.0, velX = 0.0;
@@ -2074,6 +2315,7 @@
     let zoom = 1.0, targetZoom = 1.0;
     let pivotY = -0.06, targetPivotY = -0.06;
     let morphTarget = 0.0, morphVal = 0.0;
+    let zoomMorphVal = 0.0;
     let autoSpin = true;
 
     const topMsgEl = document.getElementById("topMsg");
@@ -2082,21 +2324,25 @@
     const hintTextEl = document.getElementById("hintText");
     const btnZoom = document.getElementById("btnZoom");
     const btnMorph = document.getElementById("btnMorph");
+    const btnTextMode = document.getElementById("btnTextMode");
 
     function updateChromeVisibility() {
       const isClose = targetZoom > 1.50 && morphTarget < 0.5;
       btnZoom.classList.toggle("active", isClose);
-      btnZoom.textContent = isClose ? "full bouquet" : "read words";
+      btnZoom.textContent = isClose ? "bouquet" : "zoom";
       topMsgEl.classList.toggle("hidden", isClose || morphTarget > 0.5);
       signatureBlock.classList.toggle("hidden", isClose);
     }
 
-    function setReadWordsMode(on) {
+    function setZoomReading(on) {
       if (on) {
         if (morphTarget > 0.5) setMorphMode(false);
-        targetZoom = 2.60;
+        targetZoom = currentTextMode === "morph" ? 2.35 : 2.65;
         targetPivotY = 0.34;
-        targetRotX = 0.16;
+        targetRotX = currentTextMode === "morph" ? 0.06 : 0.16;
+        if (currentTextMode === "morph") {
+          targetRotY = shortestAngleTarget(rotY, 0.0);
+        }
         autoSpin = false;
         hintTextEl.style.opacity = "0";
         AudioEngine.chime(2);
@@ -2135,10 +2381,19 @@
     }
 
     function updateTypewriter(elapsed) {
-      const topP = Math.max(0, Math.min(1, (elapsed - 1.5) / 2.0));
+      if (skipIntro) {
+        topMsgEl.textContent = CONFIG.topText;
+        if (!bottomMsgEl.dataset.done) {
+          bottomMsgEl.innerHTML = `${CONFIG.bottomText}<span class="heart-pulse">♥</span>`;
+          bottomMsgEl.dataset.done = "1";
+        }
+        return;
+      }
+
+      const topP = Math.max(0, Math.min(1, (elapsed - 1.4) / 2.0));
       topMsgEl.textContent = CONFIG.topText.slice(0, Math.floor(topP * CONFIG.topText.length));
 
-      const botP = Math.max(0, Math.min(1, (elapsed - 8.4) / 1.5));
+      const botP = Math.max(0, Math.min(1, (elapsed - 7.6) / 1.4));
       if (botP >= 1) {
         if (!bottomMsgEl.dataset.done) {
           bottomMsgEl.innerHTML = `${CONFIG.bottomText}<span class="heart-pulse">♥</span>`;
@@ -2157,11 +2412,14 @@
       const elapsed = (now - startTime) / 1000;
       const theme = THEMES[currentTheme];
 
-      // Exact video opening: starts zoomed on hero rose (00:00), pulls back at 1.4s -> 3.2s
-      const introT = Math.min(1.0, Math.max(0.0, (elapsed - 1.35) / 2.0));
-      const introEase = 1.0 - Math.pow(1.0 - introT, 3.0);
-      const introZoom = 2.35 - introEase * 1.35;
-      const introShiftY = (1.0 - introEase) * 0.40;
+      // Full cinematic intro on startup/replay; snappy bloom on bouquet switch
+      let introZoom = 1.0, introShiftY = 0.0;
+      if (!skipIntro) {
+        const introT = Math.min(1.0, Math.max(0.0, (elapsed - 1.30) / 1.95));
+        const introEase = 1.0 - Math.pow(1.0 - introT, 3.0);
+        introZoom = 2.30 - introEase * 1.30;
+        introShiftY = (1.0 - introEase) * 0.40;
+      }
 
       if (autoSpin && morphTarget < 0.5) {
         targetRotY += 0.0024;
@@ -2180,13 +2438,21 @@
       pivotY += (targetPivotY - pivotY) * 0.08;
       morphVal += (morphTarget - morphVal) * 0.055;
 
+      // Mode 2 (Zoom Morph) driver: smoothly binds particle poem assembly to zoom!
+      const rawZoomMorph = (currentTextMode === "morph")
+        ? Math.max(0, Math.min(1, (zoom - 1.24) / 0.92)) * (1.0 - morphVal)
+        : 0.0;
+      zoomMorphVal += (rawZoomMorph - zoomMorphVal) * 0.09;
+
+      // Mode 1 (Optical) subtle petal-interior softness when zoomed in
+      const opticalZoom = (currentTextMode === "optical")
+        ? Math.max(0, Math.min(1, (zoom - 1.35) / 1.0)) * (1.0 - morphVal)
+        : 0.0;
+
       const aspect = W / Math.max(1, H);
       const baseDist = aspect < 0.72 ? (3.65 / Math.max(0.56, aspect / 0.63)) : 3.55;
       const effectiveZoom = zoom * introZoom;
       const camDist = baseDist / effectiveZoom;
-
-      // During the initial 2s intro, keep pure dots (words only activate from user zoom)
-      const wordZoomDriver = zoom;
 
       const proj = mat4Perspective((40 * Math.PI) / 180, aspect, 0.12, 30.0);
       const rotMat4 = mat4Mul(mat4RotX(rotX), mat4RotY(rotY));
@@ -2217,7 +2483,6 @@
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-      // 1A. Pure 75,000+ Point-Cloud Bouquet (Roses, Leaves, Stems, Bow, Gypsophila, Tulle)
       gl.useProgram(particleProg);
       gl.uniformMatrix4fv(pLoc.uMV, false, mv);
       gl.uniformMatrix4fv(pLoc.uProj, false, proj);
@@ -2226,40 +2491,21 @@
       gl.uniform1f(pLoc.uViewportH, H);
       gl.uniform1f(pLoc.uDPR, DPR);
       gl.uniform1f(pLoc.uMorph, morphVal);
-      gl.uniform1f(pLoc.uZoom, wordZoomDriver);
+      gl.uniform1f(pLoc.uZoomMorph, zoomMorphVal);
+      gl.uniform1f(pLoc.uOpticalZoom, opticalZoom);
       gl.uniform3fv(pLoc.uS0, theme.s0);
       gl.uniform3fv(pLoc.uS1, theme.s1);
       gl.uniform3fv(pLoc.uS2, theme.s2);
       gl.uniform3fv(pLoc.uS3, theme.s3);
       gl.uniform3fv(pLoc.uS4, theme.s4);
+      gl.uniform3fv(pLoc.uDaisyBase, theme.daisyBase);
+      gl.uniform3fv(pLoc.uDaisyTip, theme.daisyTip);
 
-      gl.depthMask(morphVal < 0.30);
-      drawParticleBatch(solidGPU);
+      gl.depthMask(morphVal < 0.30 && zoomMorphVal < 0.35);
+      drawParticleBatch(activeBouquetObj.solid);
 
       gl.depthMask(false);
-      drawParticleBatch(softGPU);
-
-      // 1B. Crisp 3D-Spaced Russian Love Word Billboards (fade in cleanly on zoom)
-      if (wordZoomDriver > 1.24 && morphVal < 0.25) {
-        gl.disable(gl.CULL_FACE);
-        gl.depthMask(false);
-        gl.useProgram(wordProg);
-        gl.uniformMatrix4fv(wLoc.uMV, false, mv);
-        gl.uniformMatrix4fv(wLoc.uProj, false, proj);
-        gl.uniform1f(wLoc.uTime, elapsed);
-        gl.uniform1f(wLoc.uZoom, wordZoomDriver);
-        gl.uniform1f(wLoc.uMorph, morphVal);
-        gl.uniform1f(wLoc.uCamDist, camDist);
-        gl.uniform3fv(wLoc.uS2, theme.s2);
-        gl.uniform3fv(wLoc.uS3, theme.s3);
-        gl.uniform3fv(wLoc.uS4, theme.s4);
-
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, wordAtlasTex);
-        gl.uniform1i(wLoc.uWordAtlas, 0);
-
-        drawWordBillboards(wordGPU);
-      }
+      drawParticleBatch(activeBouquetObj.soft);
       gl.depthMask(true);
 
       // ---- PASS 2-5: Real Optical Separable Gaussian Bloom ----
@@ -2309,8 +2555,8 @@
         gl.bindTexture(gl.TEXTURE_2D, bloomFBO_A.tex);
         gl.uniform1i(gl.getUniformLocation(compProg, "uBloom"), 1);
 
-        const zoomBloomDamp = 1.0 - 0.32 * Math.max(0, Math.min(1, (wordZoomDriver - 1.3) / 1.1));
-        const bloomPulse = (0.56 + 0.14 * Math.min(1.0, Math.max(0.0, (elapsed - 8.2) / 2.0))
+        const zoomBloomDamp = 1.0 - 0.28 * Math.max(opticalZoom, zoomMorphVal);
+        const bloomPulse = (0.54 + 0.14 * Math.min(1.0, Math.max(0.0, (elapsed - 7.5) / 2.0))
           + Math.sin(elapsed * 1.4) * 0.035) * zoomBloomDamp + morphVal * 0.18;
 
         gl.uniform3fv(gl.getUniformLocation(compProg, "uBgIn"), theme.bgIn);
@@ -2320,7 +2566,7 @@
         drawFullscreenQuad(compProg);
       }
 
-      drawOverlay(elapsed, mvp, effectiveZoom);
+      drawOverlay(elapsed, mv, mvp, camDist, effectiveZoom);
       updateTypewriter(elapsed);
       requestAnimationFrame(render);
     }
@@ -2409,8 +2655,8 @@
     glCanvas.addEventListener("wheel", e => {
       e.preventDefault();
       if (morphTarget > 0.5) return;
-      targetZoom = Math.max(0.78, Math.min(3.4, targetZoom - e.deltaY * 0.0016));
-      const zFrac = Math.max(0, Math.min(1, (targetZoom - 1.0) / 1.55));
+      targetZoom = Math.max(0.78, Math.min(3.5, targetZoom - e.deltaY * 0.0016));
+      const zFrac = Math.max(0, Math.min(1, (targetZoom - 1.0) / 1.50));
       targetPivotY = -0.06 + zFrac * 0.40;
       updateChromeVisibility();
     }, { passive: false });
@@ -2453,8 +2699,8 @@
           e.touches[0].clientX - e.touches[1].clientX,
           e.touches[0].clientY - e.touches[1].clientY
         );
-        targetZoom = Math.max(0.78, Math.min(3.5, pinchZoom0 * (dist / pinchDist0)));
-        const zFrac = Math.max(0, Math.min(1, (targetZoom - 1.0) / 1.55));
+        targetZoom = Math.max(0.78, Math.min(3.6, pinchZoom0 * (dist / pinchDist0)));
+        const zFrac = Math.max(0, Math.min(1, (targetZoom - 1.0) / 1.50));
         targetPivotY = -0.06 + zFrac * 0.40;
         updateChromeVisibility();
       }
@@ -2472,7 +2718,7 @@
     });
 
     // =========================================================
-    // DOCK CONTROLS & LETTER MODAL
+    // DOCK CONTROLS, BOUQUET SWITCHER & TEXT MODE SWITCHER
     // =========================================================
     const noteModal = document.getElementById("noteModal");
     document.getElementById("modalTitle").textContent = CONFIG.noteTitle;
@@ -2491,8 +2737,34 @@
       if (e.target === noteModal) noteModal.classList.remove("open");
     });
 
+    document.querySelectorAll("[data-bouquet]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const nextKey = btn.dataset.bouquet;
+        if (nextKey === currentBouquet && morphTarget < 0.5) return;
+        document.querySelectorAll("[data-bouquet]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentBouquet = nextKey;
+        activeBouquetObj = getBouquet(currentBouquet);
+        if (morphTarget > 0.5) setMorphMode(false);
+        skipIntro = true;
+        startTime = performance.now();
+        AudioEngine.chime(nextKey === "roses" ? 0 : (nextKey === "daisies" ? 2 : 4));
+      });
+    });
+
+    btnTextMode.addEventListener("click", () => {
+      currentTextMode = currentTextMode === "optical" ? "morph" : "optical";
+      btnTextMode.textContent = `mode: ${currentTextMode}`;
+      if (targetZoom > 1.50 && currentTextMode === "morph") {
+        targetRotY = shortestAngleTarget(rotY, 0.0);
+        targetRotX = 0.06;
+        targetZoom = 2.35;
+      }
+      AudioEngine.chime(currentTextMode === "optical" ? 3 : 5);
+    });
+
     btnZoom.addEventListener("click", () => {
-      setReadWordsMode(targetZoom <= 1.50);
+      setZoomReading(targetZoom <= 1.50);
     });
 
     btnMorph.addEventListener("click", () => {
@@ -2508,6 +2780,7 @@
 
     document.getElementById("btnReplay").addEventListener("click", () => {
       if (morphTarget > 0.5) setMorphMode(false);
+      skipIntro = false;
       startTime = performance.now();
       topMsgEl.textContent = "";
       bottomMsgEl.textContent = "";
